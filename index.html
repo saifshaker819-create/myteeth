@@ -8,7 +8,7 @@
      الاتصال مسموح لسيرفر العيادة وحده (Firebase على googleapis.com) — أي وجهة
      أخرى مرفوضة، فلا تستطيع شيفرة مدسوسة تسريب بيانات المراجعين.
      والصور كذلك: من جهازك أو من تخزين عيادتك، لا من أي نطاق آخر. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://res.cloudinary.com; media-src 'self' blob: mediastream:; manifest-src 'self' blob:; worker-src 'self'; connect-src https://*.googleapis.com https://firebasestorage.googleapis.com https://api.cloudinary.com; object-src 'none'; frame-src 'none'; child-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://res.cloudinary.com; media-src 'self' blob: mediastream:; manifest-src 'self' blob:; worker-src 'self'; connect-src 'self' https://*.googleapis.com https://firebasestorage.googleapis.com https://api.cloudinary.com; object-src 'none'; frame-src 'none'; child-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Dent Flow</title>
 <meta name="application-name" content="Dent Flow">
@@ -1256,6 +1256,13 @@ html[dir=ltr] .sbar input{background-position:left 15px center,0 0,0 0}
 @keyframes neonBreath{0%,100%{border-color:color-mix(in srgb,var(--kc) 50%,transparent)}50%{border-color:var(--kc)}}
 @media (prefers-reduced-motion:reduce){ .sbar input,.kpi{animation:none!important} }
 
+/*──── إشعار التحديث ────*/
+.updbar{position:fixed;z-index:9000;inset-inline:12px;top:12px;max-width:520px;margin-inline:auto;display:flex;align-items:center;gap:10px;
+  padding:11px 12px;border-radius:16px;background:var(--frame);color:var(--frameT);border:1px solid var(--gold2);
+  box-shadow:0 12px 32px rgba(0,0,0,.35);animation:up .35s ease both}
+.updbar .ut{flex:1;font-size:13.5px;font-weight:600;line-height:1.5}
+.updbar .ut small{display:block;font-weight:400;opacity:.7;font-size:11.5px}
+.updbar .btn{height:36px}
 /*──── تحديد عدة أسنان ────*/
 svg.chart g.msel rect{stroke:var(--gold)!important;stroke-width:3.6!important}
 svg.chart g.msel{filter:drop-shadow(0 0 4px var(--gold))}
@@ -10603,6 +10610,47 @@ ${xf(5,4,1,0,lt)}${xf(5,4,1,3,C)}${xf(5,4,1,1,C)}
   },
 };
 
+/*═══════════════ إشعار التحديث ═══════════════
+  رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
+  فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
+  الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
+const APP_VER = '2026.11.30.2';
+const Updater = {
+  shown:false, later:0,
+  async check(){
+    if (this.shown || Date.now() < this.later || !navigator.onLine) return;
+    try {
+      const dir = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
+      const r = await fetch(dir + 'version.json?t=' + Date.now(), { cache:'no-store' });
+      if (!r.ok) return;
+      const j = await r.json();
+      if (j && j.v && String(j.v) !== APP_VER) this.show(String(j.v));
+    } catch(_){}
+  },
+  show(v){
+    if (this.shown) return;
+    this.shown = true;
+    const b = el(`<div class="updbar" id="updbar" role="status">
+      <span style="font-size:22px">🔄</span>
+      <span class="ut">${isAr() ? 'يتوفر إصدار جديد من البرنامج' : 'A new version is available'}
+        <small>${isAr() ? 'حدّث الآن للحصول على أحدث الميزات' : 'Update now to get the latest features'}</small></span>
+      <button class="btn sm" onclick="Updater.go()">${isAr() ? 'تحديث' : 'Update'}</button>
+      <button class="btn sm gh" onclick="Updater.dismiss()" aria-label="close">✕</button></div>`);
+    document.body.appendChild(b);
+  },
+  /* التحديث يعيد التحميل: ما لم يُرفع بعد يبقى في الجهاز ويُرفع بعدها */
+  go(){ location.reload(); },
+  dismiss(){
+    document.getElementById('updbar')?.remove();
+    this.shown = false; this.later = Date.now() + 30 * 60 * 1000;   /* يعود بعد نصف ساعة */
+  },
+  init(){
+    setTimeout(() => this.check(), 4000);
+    setInterval(() => this.check(), 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.check(); });
+  },
+};
+
 /*═══════════════ الصلاحيات والتوجيه ═══════════════*/
 const Perm = {
   /* من يرى مخطط الأسنان؟ الطبيب دائماً، والسكرتير حسب إعداد الطبيب */
@@ -14784,6 +14832,7 @@ window.__boot = (async function boot(){
   Brand.apply();
   Install.init();
   Push.init();
+  Updater.init();
   /* عند العودة للتطبيق: هل تغيّر من يجوز لهذا الحساب أن يرى؟ */
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && S.role){
