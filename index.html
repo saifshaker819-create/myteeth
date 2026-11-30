@@ -1263,6 +1263,28 @@ html[dir=ltr] .sbar input{background-position:left 15px center,0 0,0 0}
 .updbar .ut{flex:1;font-size:13.5px;font-weight:600;line-height:1.5}
 .updbar .ut small{display:block;font-weight:400;opacity:.7;font-size:11.5px}
 .updbar .btn{height:36px}
+/*──── المخطط التشريحي ────*/
+:root{--ptooth:#B9CDD8;--tgroove:rgba(15,30,36,.32)}
+[data-theme="dark"]{--ptooth:#5E7886;--tgroove:rgba(0,0,0,.45)}
+.c3d{position:relative;padding-top:34px;perspective:1100px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.c3d.free,.c3d.free svg{touch-action:none}
+.c3d svg.chart{touch-action:inherit;transition:transform .45s cubic-bezier(.2,.9,.3,1);transform-origin:50% 50%;will-change:transform}
+.c3d.drag svg.chart{transition:none;cursor:grabbing}
+.c3d-tools{position:absolute;top:2px;inset-inline-end:2px;z-index:2;display:flex;gap:5px}
+.c3b{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);
+  font-size:16px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:var(--sh)}
+.c3b.on{background:var(--br);border-color:var(--br);color:#fff}
+svg.chart.arch{max-width:520px}
+svg.chart .tsh{transform-box:fill-box;transform-origin:center;transition:filter .15s,transform .2s cubic-bezier(.2,.9,.3,1.4);
+  filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.18))}
+@media (hover:hover){ svg.chart > g:hover .tsh{filter:brightness(1.05) drop-shadow(0 2px 3px rgba(0,0,0,.22));transform:scale(1.1)} }
+svg.chart > g.tp .tsh{animation:tpop .3s cubic-bezier(.2,.9,.3,1.6)}
+svg.chart g.msel .tsh{stroke:var(--gold)!important;stroke-width:3.4!important}
+svg.chart .tlbl{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;font-weight:700;fill:var(--ink);direction:ltr;unicode-bidi:isolate}
+svg.chart .tlbl.pr{font-size:11px;fill:var(--ink2)}
+svg.chart .tlbl.on{fill:var(--br)}
+svg.chart .tside{font-family:var(--fd);font-size:12px;font-weight:700;fill:var(--ink3)}
+svg.chart .tjaw{font-family:var(--fd);font-size:11px;font-weight:600;fill:var(--ink3);letter-spacing:.3px}
 /*──── تحديد عدة أسنان ────*/
 svg.chart g.msel rect{stroke:var(--gold)!important;stroke-width:3.6!important}
 svg.chart g.msel{filter:drop-shadow(0 0 4px var(--gold))}
@@ -3273,6 +3295,8 @@ const UP=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
 const LO=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
 const UNIV={}; [[18,17,16,15,14,13,12,11],[21,22,23,24,25,26,27,28],
   [38,37,36,35,34,33,32,31],[41,42,43,44,45,46,47,48]].flat().forEach((f,i)=>UNIV[f]=i+1);
+/* اللبنية بالحروف: A أعلى يمين الخلف … J أعلى يسار، K أسفل يسار … T أسفل يمين */
+[55,54,53,52,51,61,62,63,64,65,75,74,73,72,71,81,82,83,84,85].forEach((f,i)=>UNIV[f]='ABCDEFGHIJKLMNOPQRST'[i]);
 
 const Chart = {
   /*──── تحديد عدة أسنان ────
@@ -3325,6 +3349,7 @@ const Chart = {
   /* لمسة السن: نبضة وحلقة تتسع، ثم تُفتح صفحته — مهلة قصيرة تكفي
      لترى العين أن السن استجاب، ولا تُحسّ تأخيراً. */
   tap(g, f){
+    if (Date.now() - this._dragEnd < 350) return;      /* انتهى للتو سحبٌ لتحريك المخطط */
     if (this._lpOn){ this._lpOn = false; return; }       /* رفع الإصبع بعد الضغطة المطوّلة */
     if (this.multi.size){ this.toggleMulti(g, f); return; }
     if (this._tapT) return;                        /* نقرتان سريعتان لا تفتحان صفحتين */
@@ -3352,16 +3377,232 @@ const Chart = {
     return g.length > 1 ? `${this.lbl(f)}+${g.length - 1}` : this.lbl(f);
   },
 
+  /* الترميز: FDI كما هو · Universal: دائمة 1–32 ولبنية A–T ·
+     Palmer: رقم (أو حرف للبنية) مع زاوية الربع — الزاوية تحيط بالسن من
+     جهة خط الوسط والسطح الإطباقي كما تُكتب في الشبكة:
+     أعلى يمين 8┘ · أعلى يسار └8 · أسفل يسار ┌8 · أسفل يمين 8┐ */
   lbl(f){
+    f = Number(f);
     const nt = CFG.data.notation;
     if (nt==='fdi') return String(f);
-    if (nt==='universal') return String(UNIV[f]);
-    const q=Math.floor(f/10), p=f%10;
-    const sym={1:'⌐',2:'¬',3:'L',4:'J'}[q]||'';
-    return (q===1||q===4)? `${p}${sym}` : `${sym}${p}`;
+    if (nt==='universal') return String(UNIV[f] ?? f);
+    const q = Math.floor(f/10), p = f%10, prim = q >= 5, qq = prim ? q - 4 : q;
+    const n = prim ? 'ABCDE'[p-1] || p : p;
+    const sym = {1:'┘',2:'└',3:'┌',4:'┐'}[qq] || '';
+    /* عزل باتجاه LTR: في الصفحة العربية كانت الزاوية تنقلب إلى الجهة الأخرى */
+    return '\u2066' + ((qq===1||qq===4) ? `${n}${sym}` : `${sym}${n}`) + '\u2069';
   },
 
+  /*──── المخطط ────
+    «تشريحي» (الافتراضي): أشكال تيجان حقيقية على قوسين — دائمة في الخارج
+    ولبنية في الداخل — ويتحرك المخطط بالسحب في كل الاتجاهات.
+    «كلاسيكي»: المخطط السابق كما كان، يُختار من زر بجانب الترميز. */
   svg(map, sel){
+    return CFG.data.chartStyle === 'classic' ? this.svgClassic(map, sel) : this.svgArch(map, sel);
+  },
+  async setStyle(m){ CFG.data.chartStyle = m; await CFG.save(); App.draw(); this.redrawOpen(); },
+  /* المخطط داخل صفحة مفتوحة يُعاد رسمها في مكانها */
+  redrawOpen(){
+    const top = Nav.stack[Nav.stack.length - 1];
+    if (top && $('#sheet .sh')){ Nav.busy = true; try { Nav.raw[top.path](...top.a); } finally { Nav.busy = false; } }
+  },
+
+  /* الأسنان اللبنية بالترتيب نفسه من يمين المريض (يسار الشاشة) */
+  UPp:[55,54,53,52,51,61,62,63,64,65],
+  LOp:[85,84,83,82,81,71,72,73,74,75],
+
+  /* نوع السن وأبعاده (عرض على امتداد القوس × عمق) */
+  kind(f){
+    const p = f % 10, prim = Math.floor(f / 10) >= 5;
+    if (prim) return p >= 4 ? 'm' : p === 3 ? 'c' : 'i';
+    return p >= 6 ? 'm' : p >= 4 ? 'p' : p === 3 ? 'c' : 'i';
+  },
+  dims(f){
+    const p = f % 10, prim = Math.floor(f / 10) >= 5;
+    if (prim) return ({5:[21,21],4:[18,19],3:[14,16],2:[12,12],1:[13.5,12]})[p];
+    return ({8:[26,26],7:[27.5,27.5],6:[29,29],5:[21,23],4:[21,23],3:[20,21],2:[18.5,14],1:[23,15]})[p];
+  },
+
+  /* شكل التاج من الأعلى، في إحداثيات السن: x على امتداد القوس، y سالب = للخارج */
+  shape(k, w, d){
+    const W = w / 2, D = d / 2, f = n => n.toFixed(1);
+    if (k === 'm'){
+      return { body:`M${f(-W+5)} ${f(-D)} Q0 ${f(-D-1.8)} ${f(W-5)} ${f(-D)} Q${f(W)} ${f(-D)} ${f(W)} ${f(-D+5)}
+          L${f(W)} ${f(D-5)} Q${f(W)} ${f(D)} ${f(W-5)} ${f(D)} Q0 ${f(D+1.5)} ${f(-W+5)} ${f(D)}
+          Q${f(-W)} ${f(D)} ${f(-W)} ${f(D-5)} L${f(-W)} ${f(-D+5)} Q${f(-W)} ${f(-D)} ${f(-W+5)} ${f(-D)}Z`,
+        groove:`M${f(-W*.55)} ${f(-D*.05)} Q${f(-W*.1)} ${f(D*.12)} ${f(W*.1)} ${f(-D*.08)} T${f(W*.55)} ${f(D*.05)}
+          M${f(-W*.12)} ${f(D*.02)} L${f(-W*.3)} ${f(-D*.55)} M${f(W*.12)} ${f(-D*.05)} L${f(W*.28)} ${f(D*.55)}
+          M${f(-W*.15)} ${f(D*.05)} L${f(-W*.25)} ${f(D*.5)} M${f(W*.15)} ${f(-D*.08)} L${f(W*.25)} ${f(-D*.55)}` };
+    }
+    if (k === 'p'){
+      return { body:`M0 ${f(-D)} C${f(W*.95)} ${f(-D)} ${f(W)} ${f(-D*.45)} ${f(W)} 0 C${f(W)} ${f(D*.6)} ${f(W*.8)} ${f(D)} 0 ${f(D)}
+          C${f(-W*.8)} ${f(D)} ${f(-W)} ${f(D*.6)} ${f(-W)} 0 C${f(-W)} ${f(-D*.45)} ${f(-W*.95)} ${f(-D)} 0 ${f(-D)}Z`,
+        groove:`M${f(-W*.55)} ${f(-D*.05)} Q0 ${f(D*.2)} ${f(W*.55)} ${f(-D*.05)}` };
+    }
+    if (k === 'c'){
+      return { body:`M0 ${f(-D)} C${f(W*.7)} ${f(-D*.85)} ${f(W)} ${f(-D*.2)} ${f(W*.92)} ${f(D*.25)}
+          C${f(W*.8)} ${f(D*.85)} ${f(W*.35)} ${f(D)} 0 ${f(D)} C${f(-W*.35)} ${f(D)} ${f(-W*.8)} ${f(D*.85)} ${f(-W*.92)} ${f(D*.25)}
+          C${f(-W)} ${f(-D*.2)} ${f(-W*.7)} ${f(-D*.85)} 0 ${f(-D)}Z`,
+        groove:`M0 ${f(-D*.55)} L0 ${f(D*.45)}` };
+    }
+    return { body:`M${f(-W)} ${f(-D*.55)} Q0 ${f(-D*1.25)} ${f(W)} ${f(-D*.55)} Q${f(W*1.05)} ${f(D*.15)} ${f(W*.55)} ${f(D*.75)}
+        Q0 ${f(D*1.05)} ${f(-W*.55)} ${f(D*.75)} Q${f(-W*1.05)} ${f(D*.15)} ${f(-W)} ${f(-D*.55)}Z`,
+      groove:`M${f(-W*.72)} ${f(-D*.42)} Q0 ${f(-D*.95)} ${f(W*.72)} ${f(-D*.42)}` };
+  },
+
+  /* توزيع الأسنان على نصف قطع ناقص بطول القوس الفعلي، فلا تتداخل ولا تتباعد */
+  arch(list, cx, cy, rx, ry, up, gap){
+    const N = 720, pts = [], len = [0];
+    for (let i = 0; i <= N; i++){
+      const t = Math.PI * i / N;
+      pts.push([cx - rx * Math.cos(t), up ? cy - ry * Math.sin(t) : cy + ry * Math.sin(t)]);
+      if (i) len.push(len[i-1] + Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]));
+    }
+    const total = len[N];
+    /* الأسنان تُكبَّر لتملأ القوس كله من طرف إلى طرف (الأرحاء عند نهايتيه) */
+    const sum = list.reduce((a, f) => a + this.dims(f)[0], 0);
+    const k = Math.min(1.7, (total - gap * (list.length - 1)) / sum);
+    const ws = list.map(f => this.dims(f)[0] * k);
+    const need = ws.reduce((a, b) => a + b, 0) + gap * (list.length - 1);
+    let s = (total - need) / 2;
+    const at = L => {                                  /* النقطة والزاوية عند طول معيّن */
+      let i = len.findIndex(v => v >= L); if (i < 1) i = 1;
+      const t = (L - len[i-1]) / Math.max(1e-6, len[i] - len[i-1]);
+      const x = pts[i-1][0] + (pts[i][0] - pts[i-1][0]) * t, y = pts[i-1][1] + (pts[i][1] - pts[i-1][1]) * t;
+      /* العمودي الخارجي على القطع الناقص */
+      const nx = (x - cx) / (rx * rx), ny = (y - cy) / (ry * ry), nl = Math.hypot(nx, ny) || 1;
+      return { x, y, nx:nx / nl, ny:ny / nl };
+    };
+    return list.map((f, i) => {
+      const c = s + ws[i] / 2; s += ws[i] + gap;
+      const p = at(c);
+      return { f, k, ...p, rot: Math.atan2(p.nx, -p.ny) * 180 / Math.PI };
+    });
+  },
+
+  svgArch(map, sel){
+    const W = 400, H = 532;
+    const ups = this.arch(UP, 200, 236, 136, 190, true, 2.6);
+    const los = this.arch(LO, 200, 298, 136, 190, false, 2.6);
+    const upp = this.arch(this.UPp, 200, 236, 66, 92, true, 2.4);
+    const lop = this.arch(this.LOp, 200, 298, 66, 92, false, 2.4);
+    const one = (t, prim) => {
+      const [w, d] = this.dims(t.f).map(v => v * t.k);
+      const st = map[t.f] || 'sound';
+      const col = TS(st).col;
+      const gone = st === 'extracted' || st === 'missing';
+      const on = Array.isArray(sel) ? sel.includes(t.f) : sel === t.f;
+      const sh = this.shape(this.kind(t.f), w, d);
+      const base = prim ? 'var(--ptooth)' : 'var(--tooth)';
+      const lo = d / 2 + (prim ? 9 : 11.5);
+      const lx = t.x + t.nx * lo, ly = t.y + t.ny * lo;
+      return `<g class="${this.multi.has(t.f) ? 'msel' : ''}" onclick="Chart.tap(this,${t.f})"
+        onpointerdown="Chart.down(event,${t.f})" onpointermove="Chart.mv(event)"
+        onpointerup="Chart.up()" onpointerleave="Chart.up()" onpointercancel="Chart.up()"
+        oncontextmenu="return false" data-x="${t.x.toFixed(1)}" data-y="${t.y.toFixed(1)}">
+        <g transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.rot.toFixed(1)})">
+          <path class="tsh" d="${sh.body}" fill="${gone ? 'transparent' : (col || base)}"
+            stroke="${on ? 'var(--br)' : gone ? '#D94A3D' : (col ? col : 'var(--tline)')}"
+            stroke-width="${on ? 3 : gone ? 1.6 : 1.3}" stroke-dasharray="${gone ? '3 2.5' : 'none'}" stroke-linejoin="round"/>
+          ${gone ? `<path d="M${-w/2+4} ${-d/2+4} L${w/2-4} ${d/2-4} M${w/2-4} ${-d/2+4} L${-w/2+4} ${d/2-4}" stroke="#D94A3D" stroke-width="2" stroke-linecap="round"/>`
+                 : `<path d="${sh.groove}" fill="none" stroke="${col ? 'rgba(255,255,255,.55)' : 'var(--tgroove)'}" stroke-width="1" stroke-linecap="round" style="pointer-events:none"/>`}
+        </g>
+        <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" class="tlbl ${prim ? 'pr' : ''} ${on ? 'on' : ''}"
+          style="pointer-events:none;user-select:none">${esc(this.lbl(t.f))}</text>
+      </g>`;
+    };
+    const v = this.view;
+    const body = ups.map(t => one(t)).join('') + los.map(t => one(t)).join('')
+               + upp.map(t => one(t, true)).join('') + lop.map(t => one(t, true)).join('');
+    return `<div class="c3d ${v.free ? 'free' : ''}" onpointerdown="Chart.pd(event,this)" onwheel="Chart.wheel(event,this)">
+      <div class="c3d-tools">
+        <button type="button" class="c3b ${v.free ? 'on' : ''}" onclick="Chart.freeT(this)" title="${isAr() ? 'تحريك المخطط' : 'Move chart'}">✥</button>
+        <button type="button" class="c3b" onclick="Chart.reset(this)" title="${isAr() ? 'إرجاع' : 'Reset'}">↺</button>
+      </div>
+      <svg class="chart arch" viewBox="0 0 ${W} ${H}" direction="ltr" style="direction:ltr;${this.tf()}">
+      <line x1="200" y1="14" x2="200" y2="${H - 14}" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 6"/>
+      <text x="8" y="271" class="tside">${isAr() ? 'يمين' : 'Right'}</text>
+      <text x="${W - 8}" y="271" class="tside" text-anchor="end">${isAr() ? 'يسار' : 'Left'}</text>
+      <text x="200" y="214" text-anchor="middle" class="tjaw">${isAr() ? 'الفك العلوي' : 'Maxilla'}</text>
+      <text x="200" y="326" text-anchor="middle" class="tjaw">${isAr() ? 'الفك السفلي' : 'Mandible'}</text>
+      ${body}</svg></div>`;
+  },
+
+  /*──── التحريك ثلاثي الأبعاد ────
+    السحب يميل المخطط في كل الاتجاهات ويبقى حيث تُرك؛ ↺ يعيده.
+    بالماوس متاح دائماً. باللمس: السحب الأفقي متاح، و ✥ يفتح كل
+    الاتجاهات مع التكبير بإصبعين (ويوقف تمرير الصفحة فوق المخطط). */
+  view:{ rx:0, ry:0, s:1, free:false }, _dragEnd:0,
+  tf(){
+    const v = this.view;
+    return `transform:perspective(1100px) rotateX(${v.rx.toFixed(1)}deg) rotateY(${v.ry.toFixed(1)}deg) scale(${v.s.toFixed(2)})`;
+  },
+  apply(wrap){
+    (wrap ? [wrap] : document.querySelectorAll('.c3d')).forEach(w => {
+      const s = w.querySelector('svg'); if (s) s.style.transform = this.tf().slice(10);
+    });
+  },
+  pd(e, wrap){
+    if (e.target.closest('button')) return;
+    const ps = this._ps || (this._ps = new Map());
+    ps.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if (ps.size === 2){                                 /* إصبعان: تكبير */
+      const [a, b] = [...ps.values()];
+      this._pinch = { d:Math.hypot(a.x - b.x, a.y - b.y), s:this.view.s };
+      return;
+    }
+    if (ps.size > 2) return;
+    const st = { x:e.clientX, y:e.clientY, rx:this.view.rx, ry:this.view.ry, drag:false };
+    const mv = ev => {
+      if (ps.has(ev.pointerId)) ps.set(ev.pointerId, { x:ev.clientX, y:ev.clientY });
+      if (this._pinch && ps.size >= 2){
+        const [a, b] = [...ps.values()];
+        this.view.s = Math.max(.7, Math.min(2.2, this._pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(1, this._pinch.d)));
+        this.apply(wrap); this._dragEnd = Date.now(); return;
+      }
+      if (ev.pointerId !== e.pointerId || this._lpOn) return;
+      const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
+      if (!st.drag){
+        if (Math.hypot(dx, dy) < 8) return;
+        st.drag = true; this.up(); wrap.classList.add('drag');
+      }
+      const touchLim = ev.pointerType === 'touch' && !this.view.free;
+      this.view.ry = Math.max(-55, Math.min(55, st.ry + dx * .35));
+      if (!touchLim) this.view.rx = Math.max(-55, Math.min(55, st.rx - dy * .35));
+      this.apply(wrap);
+    };
+    const end = ev => {
+      ps.delete(ev.pointerId);
+      if (ps.size < 2) this._pinch = null;
+      if (ev.pointerId !== e.pointerId) return;
+      if (st.drag) this._dragEnd = Date.now();
+      wrap.classList.remove('drag');
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+    };
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  },
+  wheel(e, wrap){
+    if (!e.ctrlKey) return;                             /* التمرير العادي يبقى للصفحة */
+    e.preventDefault();
+    this.view.s = Math.max(.7, Math.min(2.2, this.view.s * (e.deltaY < 0 ? 1.08 : .92)));
+    this.apply(wrap);
+  },
+  freeT(b){
+    this.view.free = !this.view.free;
+    document.querySelectorAll('.c3d').forEach(w => w.classList.toggle('free', this.view.free));
+    document.querySelectorAll('.c3d .c3b:first-child').forEach(x => x.classList.toggle('on', this.view.free));
+  },
+  reset(){
+    this.view.rx = 0; this.view.ry = 0; this.view.s = 1;
+    this.apply();
+  },
+
+  /* المخطط الكلاسيكي (السابق) — محفوظ كما هو */
+  svgClassic(map, sel){
     /* في الهاتف: الأسنان أكبر قليلاً، والفكّان يتباعدان بقدرها حتى
        يبقى الترتيب نفسه بلا تداخل (العرض محدود، والطول متاح) */
     const ph = matchMedia('(max-width:600px)').matches;
@@ -3453,10 +3694,13 @@ const Chart = {
     document.querySelectorAll('.lgdbox').forEach(b => { b.outerHTML = Chart.legend(); });
   },
   switcher(){
-    return `<div class="row" style="gap:5px">${['palmer','fdi','universal'].map(m=>
-      `<button class="btn xs ${CFG.data.notation===m?'':'gh'}" onclick="Chart.set('${m}')">${m.slice(0,4).toUpperCase()}</button>`).join('')}</div>`;
+    const cl = CFG.data.chartStyle === 'classic';
+    return `<div class="row wrapv" style="gap:5px">${['palmer','fdi','universal'].map(m=>
+      `<button class="btn xs ${CFG.data.notation===m?'':'gh'}" onclick="Chart.set('${m}')">${m.slice(0,4).toUpperCase()}</button>`).join('')}
+      <button class="btn xs gh" onclick="Chart.setStyle('${cl ? 'arch' : 'classic'}')"
+        title="${isAr() ? 'شكل المخطط' : 'Chart style'}">${cl ? (isAr() ? '🦷 الجديد' : '🦷 New') : (isAr() ? '↩ القديم' : '↩ Classic')}</button></div>`;
   },
-  async set(m){ CFG.data.notation=m; await CFG.save(); App.draw(); },
+  async set(m){ CFG.data.notation=m; await CFG.save(); App.draw(); this.redrawOpen(); },
 };
 
 /*═══ باركود Code39 حقيقي — يُقرأ بأي ماسح ═══*/
