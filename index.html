@@ -3335,6 +3335,16 @@ const Chart = {
     this._tapT = setTimeout(() => { this._tapT = null; g.classList.remove('tp'); Doc.tooth(f); }, 170);
   },
 
+  /* تسمية سنّ أو مجموعة أسنان تشترك في خطة واحدة */
+  lblG(f, teeth){
+    const g = (teeth || []).map(Number).filter(Boolean);
+    return g.length > 1 ? g.map(x => this.lbl(x)).join(' + ') : this.lbl(f);
+  },
+  lblS(f, teeth){
+    const g = (teeth || []).map(Number).filter(Boolean);
+    return g.length > 1 ? `${this.lbl(f)}+${g.length - 1}` : this.lbl(f);
+  },
+
   lbl(f){
     const nt = CFG.data.notation;
     if (nt==='fdi') return String(f);
@@ -6553,6 +6563,19 @@ const Ops = {
     return (r.plans || {})[r.course || 1] || null;
   },
 
+  /* سنّ ضمن خطة مشتركة (تقويم مثلاً): الخطة والعمل والحساب كلها عند السنّ
+     الرئيسي، وهذا السنّ يشير إليه. الإشارة تسري ما دامت سلسلة الرئيسي هي
+     نفسها وخطتها تشمل هذا السنّ — بختم السلسلة تنتهي وحدها. */
+  async linkOf(pid, f){
+    const r = await this.toothRec(pid, f);
+    const lk = r.link;
+    if (!lk || !lk.to || Number(lk.to) === Number(f)) return null;
+    const pr = await this.toothRec(pid, lk.to);
+    if ((pr.course || 1) !== lk.c) return null;
+    const pl = (pr.plans || {})[lk.c];
+    return pl && (pl.teeth || []).map(Number).includes(Number(f)) ? Number(lk.to) : null;
+  },
+
   async savePlan(pid, fdi, plan){
     const r = await this.toothRec(pid, fdi);
     r.plans = r.plans || {};
@@ -8318,7 +8341,7 @@ const Doc = {
           const c = r.proc ? P(r.proc).col : 'var(--br)';
           const due = Math.max(0, r.cs.due);
           return `<div class="it" onclick="Doc.tooth(${r.f})">
-            <div class="av mono" style="background:${c}22;color:${c};font-size:13px">${Chart.lbl(r.f)}</div>
+            <div class="av mono" style="background:${c}22;color:${c};font-size:13px">${Chart.lblS(r.f, r.plan?.teeth)}</div>
             <div class="gr">
               <div class="h3 ell" style="color:${c}">${esc(r.proc ? pName(r.proc) : T('stNoPlan'))}</div>
               <div class="tiny">${r.nos.length ? sessText(r.nos) : '—'}${r.plan?.sessions ? ` ${T('ofN')} ${r.plan.sessions}` : ''}${
@@ -8336,8 +8359,8 @@ const Doc = {
         </div>` : ''}
       </div>` : '';
 
-    /* أسنان هذه الجلسة تُبرز في المخطط */
-    const touched = teethIn;
+    /* أسنان هذه الجلسة تُبرز في المخطط — بما فيها أسنان الخطة المشتركة */
+    const touched = [...new Set([...teethIn, ...tt.works.flatMap(w => (w.fdis || []).map(Number))])];
 
     /* الأزرار بترتيب ثابت يطابق سير العمل؛ الأسهم وEnter تتنقّل بينها */
     const acts = [
@@ -8543,6 +8566,10 @@ const Doc = {
     S.sel = fdi;
     const pid = S.patient.id;
 
+    /* سنّ ضمن خطة مشتركة: تُفتح الخطة من سنّها الرئيسي */
+    const lk = await Ops.linkOf(pid, fdi);
+    if (lk && lk !== Number(fdi)){ Nav.stack.pop(); return this.tooth(lk, opts); }
+
     /* سنّ اكتملت جلسات خطته في زيارة سابقة، ثم اختير في زيارة جديدة
        مفتوحة: يُختم عمله السابق (يبقى في الأرشيف بحسابه) ويُفتح له
        نموذج خطة جديدة مباشرة. */
@@ -8622,6 +8649,8 @@ const Doc = {
             ${finN}</div>
           <div class="gr">
             <div class="h3" style="color:${P(plan.proc).col}">${esc(pName(plan.proc))}</div>
+            ${(plan.teeth || []).length > 1 ? `<div class="tiny" style="font-weight:700">🦷 ${isAr() ? 'خطة مشتركة للأسنان' : 'Shared plan for teeth'}:
+              <span class="mono">${plan.teeth.map(f => Chart.lbl(f)).join(' · ')}</span></div>` : ''}
             ${plan.dx?`<div class="tiny" style="font-weight:700">${T('planDx')}: ${
               esc(PickProc.label(plan.dx))}</div>`:''}
             <div class="tiny">${finN} ${T('ofN')} ${total} ${T('toothVisits')}
@@ -8774,11 +8803,11 @@ const Doc = {
 
     UI.sheet(`
       <div class="shhead">
-        <div class="av mono" style="width:50px;height:50px;font-size:15px;
-          background:${col}22;color:${col};border:2px solid ${col}">${Chart.lbl(fdi)}</div>
+        <div class="av mono" style="width:50px;height:50px;font-size:${(plan?.teeth||[]).length > 1 ? 12 : 15}px;
+          background:${col}22;color:${col};border:2px solid ${col}">${Chart.lblS(fdi, plan?.teeth)}</div>
         <div class="gr">
           <div class="h2">${this.sessLabel(w)}</div>
-          <div class="tiny">${esc(nm(p))} · ${T('tooth')} ${Chart.lbl(fdi)} · ${fmtD(w.at)}</div>
+          <div class="tiny">${esc(nm(p))} · ${T('tooth')} ${Chart.lblG(fdi, plan?.teeth)} · ${fmtD(w.at)}</div>
         </div>
         <button class="ib" onclick="Nav.back()">✕</button>
       </div>
@@ -8807,7 +8836,7 @@ const Doc = {
           </div>
           ${!full && total>done?`<div class="tiny mt" style="color:var(--ink3)">
             ${total-done} ${T('notDone')}</div>`:''}`:''}
-        <div class="mt2">${Chart.svg(map, Number(fdi))}</div>
+        <div class="mt2">${Chart.svg(map, (plan?.teeth || []).length > 1 ? plan.teeth.map(Number) : Number(fdi))}</div>
         ${Chart.legend()}`)}
 
       ${sec('🪥', T('sessionRx'), `
@@ -9148,13 +9177,15 @@ const Doc = {
     /* الجلسات المختارة اليوم تُسجَّل كأعمال فوراً */
     if (picked.length && Ops.canRecord(S.patient.id)){
       const c = await Ops.course(S.patient.id, fdi);
+      const tg = (newPlan.teeth || []).map(Number);
       await DB.put('works', {
         id:uid(), vid:S.visit.id, pid:S.patient.id, proc, dx, fdi,
+        ...(tg.length > 1 ? { fdis:tg } : {}),
         course:c, sessionNos:picked, by:S.role, ...Sec.du(),
         price: price * picked.length, note, at:Date.now(),
       });
       const st = P(proc).st;
-      if (st) await Ops.setTooth(S.patient.id, fdi, st, S.visit.id);
+      if (st) for (const t of (tg.length > 1 ? tg : [fdi])) await Ops.setTooth(S.patient.id, t, st, S.visit.id);
     }
 
     toast(synced ? `${T('planSaved')} — ${T('plSynced')} ${synced}` : T('planSaved'), 's');
@@ -9171,6 +9202,7 @@ const Doc = {
     const pid = S.patient.id;
     const ok = [], skipped = [];
     for (const f of teeth){
+      if (await Ops.linkOf(pid, f)){ skipped.push(f); continue; }
       const pl = await Ops.plan(pid, f);
       if (!pl || !pl.sessions){ ok.push(f); continue; }
       const d = await Ops.doneSessions(pid, f);
@@ -9178,12 +9210,13 @@ const Doc = {
       if (finished && S.visit && S.visit.st === 'open' && S.visit.pid === pid) ok.push(f);
       else skipped.push(f);
     }
+    if (ok.length < 2 && teeth.length > 1) toast(isAr() ? 'بعض الأسنان لها خطة جارية فاستُثنيت' : 'Some teeth already have an active plan and were skipped', 'w');
     if (!ok.length) return toast(isAr() ? 'كل الأسنان المحددة لها خطة جارية' : 'All selected teeth already have an active plan', 'e');
     this._grp = ok;
     UI.sheet(`
       <div class="shhead">
-        <div class="gr"><div class="h2">${T('startPlan')} — ${ok.length} ${isAr() ? 'أسنان' : 'teeth'}</div>
-          <div class="tiny">${esc(nm(S.patient))}</div></div>
+        <div class="gr"><div class="h2">${T('startPlan')} — ${isAr() ? 'خطة واحدة لـ' : 'one plan for'} ${ok.length} ${isAr() ? 'أسنان' : 'teeth'}</div>
+          <div class="tiny">${esc(nm(S.patient))} · ${isAr() ? 'عمل وسعر وجلسات مشتركة، تُحسب مرة واحدة' : 'one work, price and sessions — counted once'}</div></div>
         <button class="ib" onclick="Nav.back()">✕</button>
       </div>
       ${skipped.length ? `<div class="al w"><span>!</span><span>${isAr()
@@ -9212,21 +9245,29 @@ const Doc = {
     const picked = [...new Set([...document.querySelectorAll('#pl-chips .on')].map(b => Number(b.dataset.n)))]
       .filter(k => k >= 1 && k <= count);
 
+    /* خطة واحدة: السنّ الرئيسي (الأصغر رقماً) يحملها ويحمل العمل والحساب،
+       وبقية الأسنان تشير إليه — فلا يتكرر السعر ولا عدد الجلسات */
+    const main = teeth[0];
     for (const f of teeth){
-      /* سنّ اكتملت خطته: يُختم ثم تبدأ سلسلة جديدة (كما في ملف السن) */
       const old = await Ops.plan(pid, f);
-      if (old && old.sessions) await Ops.endCourse(pid, f);
-      await Ops.savePlan(pid, f, { dx, proc, sessions:count, price, note });
-      if (picked.length && Ops.canRecord(pid)){
-        const c = await Ops.course(pid, f);
-        await DB.put('works', {
-          id:uid(), vid:S.visit.id, pid, proc, dx, fdi:f,
-          course:c, sessionNos:picked, by:S.role, ...Sec.du(),
-          price: price * picked.length, note, at:Date.now(),
-        });
-        const st = P(proc).st;
-        if (st) await Ops.setTooth(pid, f, st, S.visit.id);
-      }
+      if (old && old.sessions) await Ops.endCourse(pid, f);   /* خطة مكتملة تُختم قبل الجديدة */
+    }
+    const plan = await Ops.savePlan(pid, main, { dx, proc, sessions:count, price, note, teeth });
+    const mc = (await Ops.toothRec(pid, main)).course || 1;
+    for (const f of teeth.slice(1)){
+      const r = await Ops.toothRec(pid, f);
+      r.link = { to:main, c:mc };
+      await DB.put('tooth', r);
+    }
+    if (picked.length && Ops.canRecord(pid)){
+      const c = await Ops.course(pid, main);
+      await DB.put('works', {
+        id:uid(), vid:S.visit.id, pid, proc, dx, fdi:main, fdis:teeth,
+        course:c, sessionNos:picked, by:S.role, ...Sec.du(),
+        price: price * picked.length, note, at:Date.now(),
+      });
+      const st = P(proc).st;
+      if (st) for (const f of teeth) await Ops.setTooth(pid, f, st, S.visit.id);
     }
     await SG.learn('plannote', note);
     toast(T('planSaved') + ' — ' + teeth.length + ' ' + (isAr() ? 'أسنان' : 'teeth'), 's');
@@ -9296,14 +9337,16 @@ const Doc = {
     const note  = ($('#ds-note').value || '').trim();
     const c = await Ops.course(S.patient.id, fdi);
 
+    const tg = (plan.teeth || []).map(Number);
     await DB.put('works', {
       id:uid(), vid:S.visit.id, pid:S.patient.id, proc:plan.proc, fdi,
+      ...(tg.length > 1 ? { fdis:tg } : {}),
       course:c, sessionNos:picked, by:S.role, ...Sec.du(),
       price: price * picked.length, note, at:Date.now(),
     });
     await SG.learn('worknote', note);
     const st = P(plan.proc).st;
-    if (st) await Ops.setTooth(S.patient.id, fdi, st, S.visit.id);
+    if (st) for (const t of (tg.length > 1 ? tg : [fdi])) await Ops.setTooth(S.patient.id, t, st, S.visit.id);
 
     toast(T('saved'), 's');
     Nav.stack.pop();
@@ -10098,7 +10141,8 @@ const Money = {
       const nos = new Set(); let loose = 0;
       ws.forEach(w => (w.sessionNos && w.sessionNos.length) ? w.sessionNos.forEach(n => nos.add(Number(n))) : loose++);
       const procs = [...new Set(ws.map(w => pName(w.proc)))].join(' + ');
-      rows.push({ name:nm(pm[g.pid]), work:(g.fdi ? Chart.lbl(g.fdi) + ' — ' : '') + procs,
+      const shared = (ws.find(w => (w.fdis || []).length > 1) || {}).fdis;
+      rows.push({ name:nm(pm[g.pid]), work:(g.fdi ? Chart.lblG(g.fdi, shared) + ' — ' : '') + procs,
                   sessions:nos.size + loose, total:ws.reduce((a, w) => a + Number(w.price || 0), 0),
                   paid, last:g.last });
     }
@@ -10148,7 +10192,7 @@ const Money = {
     const left = rows.length - show.length;
     box.innerHTML = show.map(r => {
       const txt = r.works.slice().sort((a, b) => (a.at || 0) - (b.at || 0))
-        .map(w => (w.fdi ? Chart.lbl(w.fdi) + ' ' : '') + pName(w.proc)).join(' · ');
+        .map(w => (w.fdi ? Chart.lblG(w.fdi, w.fdis) + ' ' : '') + pName(w.proc)).join(' · ');
       return `<div class="it" onclick="Sec.file('${r.p.id}')">
         <div class="av">${esc(nm(r.p).charAt(0) || '?')}</div>
         <div class="gr">
