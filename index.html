@@ -2880,6 +2880,63 @@ const DB = {
     return db.transaction(store, mode).objectStore(store);
   },
 
+  /*──── ذاكرة القراءة ────
+    الشاشات تقرأ المخازن نفسها كاملة مرات كثيرة (الشارات، لوحة اليوم، الذمم،
+    الحسابات، ملف المراجع…) — وقراءة آلاف السجلات من IndexedDB كل مرة هي
+    سبب ثقل التنقّل. تُقرأ مرة وتُحفظ هنا، وأي كتابة (محلية أو من المزامنة
+    أو من تبويب آخر) تمحو نسخة مخزنها فوراً. كل قراءة تُعطى نسخة مستقلة،
+    فتعديل كائن دون حفظه لا يمسّ الذاكرة — تماماً كسلوك IndexedDB. */
+  CACHE:['patients','visits','works','payments','tooth','appts','rx','bookings'],
+  _c:{}, _v:{},
+  _bump(store){
+    this._v[store] = (this._v[store] || 0) + 1;
+    delete this._c[store];
+    this._bcInit();
+    try { this._bc && this._bc.postMessage(store); } catch(_){}
+  },
+  _bcInit(){
+    if (this._bc !== undefined) return;
+    try {
+      this._bc = new BroadcastChannel('d_db');
+      /* كتابة في تبويب آخر: تُمحى النسخة، ويُرفع رقم المخزن حتى لا تُحفظ قراءة جارية قديمة */
+      this._bc.onmessage = e => {
+        const st = e.data;
+        if (st === '*'){ this._c = {}; DB.ALL.forEach(k => this._v[k] = (this._v[k] || 0) + 1); }
+        else if (st){ delete this._c[st]; this._v[st] = (this._v[st] || 0) + 1; }
+      };
+    } catch(_){ this._bc = null; }
+  },
+  async _load(store){
+    this._bcInit();
+    const c = this._c[store]; if (c) return c;
+    const v = this._v[store] || 0;
+    const os = await this.tx(store);
+    const rows = await new Promise((res,rej)=>{ const r=os.getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); });
+    const e = { rows, map:null };
+    /* كتابة وقعت أثناء القراءة: لا تُحفظ نسخة قد تكون قديمة */
+    if ((this._v[store] || 0) === v) this._c[store] = e;
+    return e;
+  },
+  _cl(x){ return x == null ? x : structuredClone(x); },
+  /* تسخين بعد الدخول وفي وقت الفراغ: أول فتح لملف مراجع أو جلسة لا ينتظر القرص */
+  warm(){
+    if (this.fallback || this._warmed) return;
+    this._warmed = true;
+    const list = this.CACHE.slice();
+    const next = () => {
+      const st = list.shift(); if (!st) return;
+      this._load(st).catch(() => {}).finally(() =>
+        (window.requestIdleCallback ? requestIdleCallback(next, { timeout:1500 }) : setTimeout(next, 60)));
+    };
+    setTimeout(next, 1200);
+  },
+  _sh(rows){ return rows.map(o => ({ ...o })); },
+  /* للقراءة فقط (مجاميع وقوائم عرض): بلا نسخ للسجلات — من يعدّل سجلاً يستعمل all() */
+  async allRO(store){
+    if (this.fallback || !this.CACHE.includes(store)) return this.all(store);
+    return (await this._load(store)).rows.slice();
+  },
+
   /* كل كتابة تُختم بوقتها وتُقيَّد في صندوق الصادر.
      التغليف هنا لا في مواضع الاستدعاء، فلا يمكن أن يفوت تعديل. */
   /* opts.quiet: كتابة واردة من السيرفر — لا ختم جديد ولا صادر */
@@ -2901,29 +2958,41 @@ const DB = {
       if (!obj._own) delete obj._own;
     }
     let done;
+    this._bump(store);
     if (this.fallback) done = await MEM.put(store, obj);
     else {
       /* المعاملة تُفتح خارج الوعد: منفّذ async يبتلع الرفض فيتجمّد الحفظ بصمت */
       const os = await this.tx(store,'readwrite');
-      done = await new Promise((res,rej)=>{
-        const r = os.put(obj); r.onsuccess=()=>res(obj); r.onerror=()=>rej(r.error);
-      });
+      try {
+        done = await new Promise((res,rej)=>{
+          const r = os.put(obj); r.onsuccess=()=>res(obj); r.onerror=()=>rej(r.error);
+        });
+      } finally { this._bump(store); }
     }
     if (store !== 'outbox' && obj?.id && !quiet) Sync.queue(store, obj.id, false);
     return done;
   },
   async get(store, id){
     if (this.fallback) return MEM.get(store, id);
+    if (this.CACHE.includes(store) && this._c[store]){
+      const e = this._c[store];
+      if (!e.map){ e.map = new Map(); e.rows.forEach(r => e.map.set(r.id, r)); }
+      return this._cl(e.map.get(id) || null);
+    }
     const os = await this.tx(store);
     return new Promise((res,rej)=>{ const r=os.get(id); r.onsuccess=()=>res(r.result||null); r.onerror=()=>rej(r.error); });
   },
   async all(store){
     if (this.fallback) return MEM.all(store);
+    if (this.CACHE.includes(store)) return this._sh((await this._load(store)).rows);
     const os = await this.tx(store);
     return new Promise((res,rej)=>{ const r=os.getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); });
   },
   async by(store, index, val){
     if (this.fallback) return MEM.by(store, index, val);
+    /* الفهارس هنا حقل بالاسم نفسه (pid · vid · code) والمطابقة تامة */
+    if (this.CACHE.includes(store) && this._c[store])
+      return this._cl(this._c[store].rows.filter(r => r[index] === val));
     const os = await this.tx(store);
     return new Promise((res,rej)=>{
       const r = os.index(index).getAll(val);
@@ -2936,23 +3005,30 @@ const DB = {
     let old = null;
     if (store !== 'outbox' && !quiet){ try { old = await this.get(store, id); } catch(_){} }
     let done;
+    this._bump(store);
     if (this.fallback) done = await MEM.del(store, id);
     else {
       const os = await this.tx(store,'readwrite');
-      done = await new Promise((res,rej)=>{
-        const r = os.delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error);
-      });
+      try {
+        done = await new Promise((res,rej)=>{
+          const r = os.delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error);
+        });
+      } finally { this._bump(store); }
     }
     /* الحذف يُرفع كشاهدة، وإلا عاد السجل من جهاز آخر */
     if (store !== 'outbox' && !quiet) Sync.queue(store, id, true, old?._k || old?._own || null, old?.pid || null);
     return done;
   },
   async clearAll(){
+    this._c = {}; DB.ALL.forEach(st => this._v[st] = (this._v[st] || 0) + 1);
+    this._bcInit();
+    try { this._bc && this._bc.postMessage('*'); } catch(_){}
     if (this.fallback) return MEM.clearAll();
     const db = await this.open();
     const tx = db.transaction(DB.ALL,'readwrite');
     DB.ALL.forEach(s=>tx.objectStore(s).clear());
-    return new Promise(res=>{ tx.oncomplete=res; });
+    await new Promise(res=>{ tx.oncomplete=res; });
+    this._c = {}; DB.ALL.forEach(st => this._v[st] = (this._v[st] || 0) + 1);
   },
 };
 
@@ -6562,14 +6638,15 @@ const Ops = {
   },
 
   async patients(q){
-    const all = await DB.all('patients');
+    const all = await DB.allRO('patients');
     const s = String(q||'').trim().toLowerCase();
     const list = !s ? all : all.filter(p =>
       nm(p).toLowerCase().includes(s) ||
       (p.phone||'').replace(/\D/g,'').includes(s.replace(/\D/g,'')) && s.replace(/\D/g,'') ||
       String(p.mrn||'').includes(s));
     /* الأحدث نشاطاً أولاً: آخر تعديل، وإلا تاريخ التسجيل */
-    return list.sort((a,b)=> ((b.up||b.at||0) - (a.up||a.at||0)));
+    /* القائمة للعرض، لكن تُعطى نسخاً حتى لا يمسّ تعديلٌ عابر الذاكرة */
+    return (list === all ? list.slice() : list).sort((a,b)=> ((b.up||b.at||0) - (a.up||a.at||0))).map(p => ({ ...p }));
   },
 
   /*──── باركود المراجع ────
@@ -6579,7 +6656,7 @@ const Ops = {
     نفسه ولا ضير، فقواعدهما معزولة. */
   async nextBarcode(){
     const cid = CFG.data.cid;
-    const used = (await DB.all('patients'))
+    const used = (await DB.allRO('patients'))
       .filter(p => !p.cid || p.cid === cid)
       .map(p => Number(p.bc) || 0);
     return String(Math.max(99, ...used) + 1);
@@ -6607,7 +6684,7 @@ const Ops = {
   },
 
   async nextMrn(){
-    const all = await DB.all('patients');
+    const all = await DB.allRO('patients');
     const y = new Date().getFullYear();
     const n = all.filter(p=>String(p.mrn||'').startsWith(y+'-')).length + 1;
     return `${y}-${String(n).padStart(4,'0')}`;
@@ -6697,7 +6774,7 @@ const Ops = {
 
   async visitTotals(vid){
     const w = (await DB.by('works','vid',vid)).sort((a,b)=>(b.at||0)-(a.at||0));
-    const p = (await DB.all('payments')).filter(x=>x.vid===vid);
+    const p = (await DB.allRO('payments')).filter(x=>x.vid===vid);
     return { total:w.reduce((s,x)=>s+Number(x.price||0),0),
              paid: p.reduce((s,x)=>s+Number(x.amt||0),0), works:w };
   },
@@ -7017,15 +7094,16 @@ const Ops = {
       await Img.del(f);                              /* الصورة نفسها لا سجلّها فقط */
       await DB.del('files', f.id);
     }
-    for (const x of (await DB.all('payments')).filter(p=>p.vid===vid))
+    for (const x of (await DB.allRO('payments')).filter(p=>p.vid===vid))
       await DB.del('payments', x.id);
     await DB.del('visits', vid);
     Board.del(vid);
   },
 
   async findByCode(code){
-    const vs = await DB.all('visits');
-    return vs.find(v => v.code === String(code||'').trim().toUpperCase()) || null;
+    const vs = await DB.allRO('visits');
+    const v = vs.find(v => v.code === String(code||'').trim().toUpperCase());
+    return v ? { ...v } : null;
   },
 
   /* الماسح يقرأ رمز الجلسة أو باركود المراجع — كلاهما مقبول */
@@ -7033,8 +7111,9 @@ const Ops = {
     const c = String(code||'').trim().replace(/^P/i,'');
     if (!/^\d+$/.test(c)) return null;
     const cid = CFG.data.cid;
-    return (await DB.all('patients'))
-      .find(p => String(p.bc) === c && (!p.cid || p.cid === cid)) || null;
+    const f = (await DB.allRO('patients'))
+      .find(p => String(p.bc) === c && (!p.cid || p.cid === cid));
+    return f ? { ...f } : null;
   },
 
   /*──── آخر طلب للمراجع ────
@@ -7465,7 +7544,7 @@ const Sec = {
     try { await Ops.bookedToday(); } catch(_){}
 
     /* الترقيم بترتيب الوصول، والعرض من الأحدث للأقدم */
-    const all = (await DB.all('visits')).filter(x=>x.date===today())
+    const all = (await DB.allRO('visits')).filter(x=>x.date===today()).map(x => ({ ...x }))
                 .sort((a,b)=>(a.at||0)-(b.at||0));
     all.forEach((x,i)=> x._no = i+1);
     all.reverse();
@@ -7815,8 +7894,8 @@ const Sec = {
     if (!docs.length) return null;
     const others = new Set(docs.map(d => d.uid));
     const treated = new Set();
-    for (const v of await DB.all('visits')) if (v.dr === me) treated.add(v.pid);
-    for (const w of await DB.all('works'))  if (w.du === me) treated.add(w.pid);
+    for (const v of await DB.allRO('visits')) if (v.dr === me) treated.add(v.pid);
+    for (const w of await DB.allRO('works'))  if (w.du === me) treated.add(w.pid);
     /* مراجع «بدون طبيب» حُدِّد له طبيب من «اليوم»: يُعدّ من مراجعي ذلك الطبيب */
     const ownK = p => (this.ownerOf(p) === '_' && p.dr) ? p.dr : this.ownerOf(p);
     const mine = p => this.isMineK(ownK(p), others);
@@ -9972,8 +10051,8 @@ const Recall = {
     const cid = CFG.data.cid;
     const mine = p => !p.cid || p.cid === cid;
     const [pats, visits, works, pays, teeth, appts] = await Promise.all([
-      DB.all('patients'), DB.all('visits'), DB.all('works'),
-      DB.all('payments'), DB.all('tooth'), DB.all('appts'),
+      DB.allRO('patients'), DB.allRO('visits'), DB.allRO('works'),
+      DB.allRO('payments'), DB.allRO('tooth'), DB.allRO('appts'),
     ]);
     const P_ = {};
     pats.filter(mine).forEach(p => P_[p.id] = p);
@@ -10009,14 +10088,19 @@ const Recall = {
     مفتوحة (لم تُختم)، وتوقّف العمل عليها مدة. */
   stalled(d){
     const out = [];
+    /* الأعمال مجمّعة مرة واحدة لكل (مراجع·سن·سلسلة) — المسح الكامل لكل سن كان بطيئاً جداً */
+    const byKey = new Map();
+    for (const w of d.works){
+      const k = w.pid + '|' + Number(w.fdi) + '|' + (w.course || 1);
+      (byKey.get(k) || byKey.set(k, []).get(k)).push(w);
+    }
     for (const t of d.teeth){
       const p = d.P_[t.pid]; if (!p) continue;
       const cur  = t.course || 1;
       const plan = (t.plans || {})[cur];
       if (!plan?.sessions) continue;
 
-      const ws = d.works.filter(w =>
-        w.pid === t.pid && Number(w.fdi) === Number(t.fdi) && (w.course||1) === cur);
+      const ws = byKey.get(t.pid + '|' + Number(t.fdi) + '|' + cur) || [];
       const nums = new Set();
       ws.forEach(w => (w.sessionNos||[]).forEach(n => nums.add(Number(n))));
       const done = nums.size;
@@ -10094,31 +10178,48 @@ const Recall = {
       </div>
 
       ${this.sec('tom', '📞', T('rcTomorrow'), T('rcTomorrowH'), tom.length,
-                 tom.map(x => this.row(x.p, `${esc(x.note)} ${esc(x.tag)}`, 'b')).join(''))}
+                 tom.map(x => this.row(x.p, `${esc(x.note)} ${esc(x.tag)}`, 'b')))}
 
       ${this.sec('st', '🦷', T('rcOpen'), T('rcOpenH'), st.length,
                  st.map(x => this.row(x.p,
                    `${T('tooth')} ${Chart.lbl(x.fdi)} · ${x.done} ${T('rcOf')} ${x.total}
                     ${T('rcSessions')} · ${T('rcSince')} ${this.since(x.idle)}`,
-                   x.idle > 60 ? 'r' : 'w')).join(''))}
+                   x.idle > 60 ? 'r' : 'w')))}
 
       ${this.sec('gn', '🕰', T('rcGone'), T('rcGoneH'), gn.length,
                  gn.map(x => this.row(x.p,
                    `${T('rcSince')} ${this.since(x.idle)}`,
-                   x.idle > 365 ? 'r' : 'w')).join(''))}
+                   x.idle > 365 ? 'r' : 'w')))}
 
       ${this.sec('du', '₪', T('rcDue'), T('rcDueH'), du.length,
                  du.map(x => this.row(x.p,
                    `${T('rcSince')} ${this.since(x.idle)}`,
                    'r', `<span class="mono h3" style="color:var(--bd)">${N(x.bal)}</span>`
-                 )).join(''))}
+                 )))}
 
       <div style="height:14px"></div>`;
   },
 
-  sec(key, ic, title, hint, n, body){
-    return `<details class="acc mt2" ${this.open === key && n ? 'open' : ''}
-              ontoggle="if(this.open)Recall.open='${key}'">
+  /* الصفوف تُرسم عند فتح القسم فقط، ثمانون ثمانون — القوائم الطويلة المطويّة
+     كانت تُبنى كاملة مع كل دخول فيثقل القسم */
+  _rk:{},
+  chunk(key, from){
+    const rows = this._rk[key] || [], to = from + 80, left = rows.length - to;
+    return rows.slice(from, to).join('')
+      + (left > 0 ? `<button class="btn w gh mt" onclick="Recall.more('${key}',${to},this)">${isAr() ? 'عرض المزيد' : 'Show more'} (${left})</button>` : '');
+  },
+  more(key, from, btn){ btn.outerHTML = this.chunk(key, from); },
+  fill(key, det){
+    const box = det && det.querySelector('[data-rk]');
+    if (!box || box.dataset.f) return;
+    box.dataset.f = '1';
+    box.innerHTML = this.chunk(key, 0) || `<div class="emp">${T('rcNothing')}</div>`;
+  },
+  sec(key, ic, title, hint, n, rows){
+    this._rk[key] = rows || [];
+    const open = this.open === key && n;
+    return `<details class="acc mt2" ${open ? 'open' : ''}
+              ontoggle="if(this.open){Recall.open='${key}';Recall.fill('${key}',this)}">
       <summary>
         <span class="accic">${ic}</span>
         <span class="gr">${title}</span>
@@ -10127,7 +10228,7 @@ const Recall = {
       </summary>
       <div class="bd">
         <div class="tiny" style="color:var(--ink3)">${hint}</div>
-        <div class="col mt">${body || `<div class="emp">${T('rcNothing')}</div>`}</div>
+        <div class="col mt" data-rk="${key}" ${open ? 'data-f="1"' : ''}>${open ? this.chunk(key, 0) : (n ? '' : `<div class="emp">${T('rcNothing')}</div>`)}</div>
       </div>
     </details>`;
   },
@@ -10279,8 +10380,8 @@ const Money = {
 
   /*──────── البيانات ضمن الفلتر ────────*/
   async data(){
-    const works = (await DB.all('works')).filter(w => this.inSpan(w.at));
-    const pays  = (await DB.all('payments')).filter(x => this.inSpan(x.at));
+    const works = (await DB.allRO('works')).filter(w => this.inSpan(w.at));
+    const pays  = (await DB.allRO('payments')).filter(x => this.inSpan(x.at));
     return { works, pays,
       total: works.reduce((a,x)=>a+Number(x.price||0),0),
       paid:  pays .reduce((a,x)=>a+Number(x.amt ||0),0) };
@@ -10288,7 +10389,7 @@ const Money = {
 
   /* خريطة الأسماء تُقرأ مرة واحدة بدل استعلام لكل صف */
   async ptMap(){
-    const m = {}; (await DB.all('patients')).forEach(p => m[p.id] = p); return m;
+    const m = {}; (await DB.allRO('patients')).forEach(p => m[p.id] = p); return m;
   },
 
   /*──────── أشرطة مرتّبة من الأعلى للأدنى ────────*/
@@ -10318,7 +10419,7 @@ const Money = {
 
   async accounts(){
     const box = $('#acc-body'); if (!box) return;
-    const [wAll, pAll, pts] = await Promise.all([DB.all('works'), DB.all('payments'), DB.all('patients')]);
+    const [wAll, pAll, pts] = await Promise.all([DB.allRO('works'), DB.allRO('payments'), DB.allRO('patients')]);
     if (!$('#acc-body')) return;                       /* غادر المستخدم أثناء التحميل */
     const pm = {}; pts.forEach(p => pm[p.id] = p);
     const s  = this.span();
@@ -10383,9 +10484,9 @@ const Money = {
     في الفترة المختارة — المريض، العمل، عدد الجلسات، المبلغ الكلي،
     والمدفوع. المبلغ الكلي والمدفوع لكامل سلسلة العمل كما في ملف السن. */
   async reportRows(){
-    const [wAll, pts] = await Promise.all([DB.all('works'), DB.all('patients')]);
+    const [wAll, pts] = await Promise.all([DB.allRO('works'), DB.allRO('patients')]);
     const pm = {}; pts.forEach(p => pm[p.id] = p);
-    const pays = await DB.all('payments');
+    const pays = await DB.allRO('payments');
     const groups = new Map();
     for (const w of wAll.filter(w => this.inSpan(w.at))){
       if (!pm[w.pid]) continue;
@@ -11183,7 +11284,7 @@ const Del = {
     return (await DB.by('works','vid',vid)).length > 0
         || (await DB.by('rx','vid',vid)).length > 0
         || (await DB.by('files','vid',vid)).length > 0
-        || (await DB.all('payments')).some(x => x.vid === vid);
+        || (await DB.allRO('payments')).some(x => x.vid === vid);
   },
 
   async todayAllowed(vid){
@@ -12546,7 +12647,7 @@ const Appt = {
     if (!this.ym)  this.ym  = this.sel.slice(0,7);
     const docs  = await this.docList();
     const inSc  = this.scope(docs);
-    const all   = (await DB.all('appts')).filter(a => a.day && inSc(a));
+    const all   = (await DB.allRO('appts')).filter(a => a.day && inSc(a));
     const appts = all.filter(a => ['open','done','missed'].includes(a.st));
     const notes = all.filter(a => a.st === 'note');
 
@@ -12557,11 +12658,11 @@ const Appt = {
     /* شريط الأطباء — للسكرتير فقط */
     let bar = '';
     if (S.role === 'secretary' && docs.length){
-      const base = (await DB.all('appts')).filter(a => a.day && a.st === 'open' && a.day >= td);
+      const base = (await DB.allRO('appts')).filter(a => a.day && a.st === 'open' && a.day >= td);
       const cnt = k => base.filter(a => k === 'all' || Sec.qOwner(a) === k).length;
       const chip = (k, label) => `<button class="${this.cd === k ? 'on' : ''}"
         onclick="Appt.pickDoc('${esc(k)}')">${esc(label)}<span class="n">${cnt(k)}</span></button>`;
-      const hasNone = (await DB.all('appts')).some(a => a.day && a.st === 'open' && Sec.qOwner(a) === '_');
+      const hasNone = base.some(a => Sec.qOwner(a) === '_');
       bar = `<div class="qd-chips" style="padding-top:0;margin-bottom:10px">
         ${chip('all', LL('كل الأطباء','All doctors'))}
         ${docs.map(d => chip(d.uid, '🦷 ' + (d.name || T('ofDoctor')))).join('')}
@@ -12884,7 +12985,7 @@ const Appt = {
 
   /* عدد المواعيد القادمة — لشارة التبويب */
   async count(){
-    return (await DB.all('appts')).filter(a => a.st==='open' && a.day >= today()).length;
+    return (await DB.allRO('appts')).filter(a => a.st==='open' && a.day >= today()).length;
   },
 
   async forPatient(pid){
@@ -14324,6 +14425,7 @@ const App = {
     }).catch(()=>{});
     if (S.role === 'doctor') Prof.mine().catch(()=>{});
     try { Push.start(); } catch(_){}
+    try { DB.warm(); } catch(_){}
   },
 
   setTab(t){
@@ -14378,17 +14480,25 @@ const App = {
     }
   },
 
-  /* أرقام إشعار على القائمة الجانبية */
-  async badges(){
+  /* أرقام إشعار على القائمة الجانبية — طلبات متتالية أثناء الحساب تُجمع في واحد */
+  badges(){
+    if (this._bdg){ this._bdgAgain = true; return this._bdg; }
+    this._bdg = this._badges().catch(() => {}).finally(() => {
+      this._bdg = null;
+      if (this._bdgAgain){ this._bdgAgain = false; this.badges(); }
+    });
+    return this._bdg;
+  },
+  async _badges(){
     const set = (k, n) => {
       const el = $('#bdg-'+k); if (!el) return;
       el.textContent = n > 99 ? '99+' : n;
       el.classList.toggle('hide', !n);
     };
     if (TABS[S.role].some(([k])=>k==='book'))
-      set('book', (await DB.all('bookings')).filter(b=>b.st==='new').length);
+      set('book', (await DB.allRO('bookings')).filter(b=>b.st==='new').length);
     if (TABS[S.role].some(([k])=>k==='appts')) set('appts', await Appt.count());
-    const live = (await DB.all('visits'))
+    const live = (await DB.allRO('visits'))
       .filter(v => v.date===today() && (v.qstate==='called' || v.qstate==='chair')).length;
     set('today', live);
   },
@@ -15296,7 +15406,7 @@ const Kpi = {
   async data(){
     const t = today();
     const [visits, pays, works, appts, bks] = await Promise.all([
-      DB.all('visits'), DB.all('payments'), DB.all('works'), DB.all('appts'), DB.all('bookings')]);
+      DB.allRO('visits'), DB.allRO('payments'), DB.allRO('works'), DB.allRO('appts'), DB.allRO('bookings')]);
     /* أرقام المراجعين تتبع تصفية الطبيب المختارة في قسم اليوم */
     let qShow = () => true;
     try { if (typeof Sec !== 'undefined' && Sec.qFilter) qShow = Sec.qFilter(); } catch(_){}
@@ -15381,7 +15491,7 @@ const Kpi = {
 /*══════════ الديون ══════════*/
 const Debts = {
   async rows(){
-    const [pts, works, pays] = await Promise.all([DB.all('patients'), DB.all('works'), DB.all('payments')]);
+    const [pts, works, pays] = await Promise.all([DB.allRO('patients'), DB.allRO('works'), DB.allRO('payments')]);
     const bill = new Map(), paid = new Map(), last = new Map();
     works.forEach(w => bill.set(w.pid, (bill.get(w.pid) || 0) + Number(w.price || 0)));
     pays.forEach(p => { paid.set(p.pid, (paid.get(p.pid) || 0) + Number(p.amt || 0));
@@ -15422,7 +15532,7 @@ const Pal = {
   el: null, items: [], idx: 0, pts: null, ptsAt: 0,
   async patients(){
     if (!this.pts || Date.now() - this.ptsAt > 8000){
-      this.pts = await DB.all('patients'); this.ptsAt = Date.now();
+      this.pts = await DB.allRO('patients'); this.ptsAt = Date.now();
     }
     return this.pts;
   },
