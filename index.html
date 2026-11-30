@@ -1255,6 +1255,45 @@ html[dir=ltr] .sbar input{background-position:left 15px center,0 0,0 0}
     0 0 24px -4px color-mix(in srgb,var(--neon) 60%,transparent),inset 0 0 18px -8px color-mix(in srgb,var(--neon) 60%,transparent)}
 @keyframes neonBreath{0%,100%{border-color:color-mix(in srgb,var(--kc) 50%,transparent)}50%{border-color:var(--kc)}}
 @media (prefers-reduced-motion:reduce){ .sbar input,.kpi{animation:none!important} }
+
+/*──── تقويم المواعيد ────*/
+.cal{padding:14px 12px 12px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.cal-t{font-family:var(--fd);font-weight:700;font-size:17px;text-align:center;flex:1}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-w span{text-align:center;font-size:11px;font-weight:700;color:var(--ink3);padding:4px 0 6px}
+.cal-d{position:relative;min-height:48px;padding:0;border-radius:13px;border:1px solid transparent;background:transparent;
+  display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:14.5px;font-weight:600;
+  color:var(--ink);cursor:pointer;transition:background-color .15s,border-color .15s,transform .15s}
+.cal-d:hover{background:var(--brL)}
+.cal-d:active{transform:scale(.94)}
+.cal-d.e{visibility:hidden;pointer-events:none}
+.cal-d.tod{border-color:var(--br);color:var(--br);font-weight:800}
+.cal-d.sel{background:var(--br);border-color:var(--br);color:#fff}
+.cal-d .bar{position:absolute;bottom:5px;inset-inline:22%;height:4px;border-radius:99px;background:var(--br);
+  box-shadow:0 0 8px var(--br);animation:calblink 1.5s ease-in-out infinite}
+.cal-d.past .bar{background:var(--ink3);box-shadow:none;animation:none;opacity:.7}
+.cal-d.sel .bar{background:#fff;box-shadow:0 0 8px #fff}
+.cal-d .cn{position:absolute;top:3px;inset-inline-start:5px;font-size:9.5px;font-weight:800;color:var(--br)}
+.cal-d.sel .cn{color:#fff}
+.cal-d .nt{position:absolute;top:5px;inset-inline-end:5px;width:9px;height:9px;border-radius:99px;
+  background:var(--gold);box-shadow:0 0 0 2px var(--surface)}
+.cal-d.sel .nt{box-shadow:0 0 0 2px var(--br)}
+@keyframes calblink{0%,100%{opacity:1;transform:scaleX(1)}50%{opacity:.3;transform:scaleX(.6)}}
+@media (prefers-reduced-motion:reduce){.cal-d .bar{animation:none}}
+.cal-day-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.day-note{margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--gold2);
+  border-inline-start:5px solid var(--gold);background:linear-gradient(135deg,var(--goldL),transparent 80%)}
+.day-note .tx{font-weight:700;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.cal-leg{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:11.5px;color:var(--ink3)}
+.cal-leg i{display:inline-block;vertical-align:middle;margin-inline-end:5px}
+/*──── الحسابات ────*/
+.acc-hero{padding:20px 14px;text-align:center}
+.acc-due{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:10px;
+  padding:14px 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);cursor:pointer;
+  font-family:var(--fd);color:var(--ink);text-align:start}
+.acc-due:hover{border-color:var(--bd)}
+.acc-due.zero{cursor:default}
 </style>
 </head>
 <body>
@@ -1686,7 +1725,7 @@ ar:{
  dayReport:'تقرير اليوم', workCount:'عدد الأعمال',
  editPt:'تعديل معلومات المريض', session:'الجلسة', sessions:'الجلسات والمراجعات',
  sessionRx:'العلاج المعطى', noSessionRx:'لم يتم إعطاء علاج لهذه الجلسة',
- sessionArc:'أرشيف الجلسة', noSessionArc:'لا توجد مرفقات لهذه الجلسة',
+ sessionArc:'صور الجلسة', noSessionArc:'لا توجد مرفقات لهذه الجلسة',
  sessionInfo:'تفاصيل الجلسة', whatDone:'ما تم عمله في هذه الجلسة',
  askNext:'هل هناك جلسة قادمة لهذا المراجع؟', yes:'نعم', no:'لا',
  nextVisit:'الموعد القادم', nextVisits:'المراجعات القادمة', noNext:'لا توجد مواعيد قادمة',
@@ -2026,7 +2065,7 @@ en:{
  dayReport:'Day report', workCount:'Procedures',
  editPt:'Edit patient information', session:'Session', sessions:'Sessions & visits',
  sessionRx:'Prescription given', noSessionRx:'No prescription was given in this session',
- sessionArc:'Session archive', noSessionArc:'No attachments for this session',
+ sessionArc:'Session photos', noSessionArc:'No attachments for this session',
  sessionInfo:'Session details', whatDone:'What was done in this session',
  askNext:'Is there a follow-up session for this patient?', yes:'Yes', no:'No',
  nextVisit:'Next appointment', nextVisits:'Upcoming appointments', noNext:'No upcoming appointments',
@@ -2342,7 +2381,7 @@ Object.assign(D.ar, {
  needPharmAcc:'اختر صيدلياتك أولاً من الإعدادات ← فريقي',
  offlineResume:'بلا إنترنت الآن — البرنامج يعمل ويزامن حين يعود الاتصال',
  amountDue:'المبلغ المستحق للدفع', sessTwo:'الجلستان', sessMany:'الجلسات', and:'و',
- tActRx:'العلاج', tActArc:'أرشيف الجلسة', tActInfo:'تفاصيل الجلسة',
+ tActRx:'العلاج', tActArc:'صور الجلسة', tActInfo:'تفاصيل الجلسة',
  tToothSess:'جلسات الأسنان', tOtherVisits:'زيارات أخرى', tVisitN:'الزيارة', tVisitsN:'زيارة',
  tSessDone:'جلسة منفّذة', tPlanN:'الخطة', tNoTeethYet:'لا توجد جلسات على الأسنان بعد',
  tPrevDone:'اكتمل العمل السابق لهذا السن — ابدأ خطة جديدة', tOpenTooth:'فتح ملف السن', tGoSession:'متابعة جلسات هذا السن في الجلسة الحالية', tOpenVisitFor:'فتح زيارة لمتابعة جلسات هذا السن', tNeedVisit:'جلسات هذا السن لم تكتمل — تُتابَع من داخل زيارة مفتوحة فقط',
@@ -2397,7 +2436,7 @@ Object.assign(D.en, {
  needPharmAcc:'Pick your pharmacies first: Settings → My team',
  offlineResume:'Offline now — the app works and syncs when the connection returns',
  amountDue:'Amount due', sessTwo:'Sessions', sessMany:'Sessions', and:'&',
- tActRx:'Treatment', tActArc:'Session archive', tActInfo:'Session details',
+ tActRx:'Treatment', tActArc:'Session photos', tActInfo:'Session details',
  tToothSess:'Tooth sessions', tOtherVisits:'Other visits', tVisitN:'Visit', tVisitsN:'visits',
  tSessDone:'sessions done', tPlanN:'Plan', tNoTeethYet:'No tooth sessions yet',
  tPrevDone:'The previous work on this tooth is complete — start a new plan', tOpenTooth:'Open tooth file', tGoSession:'Continue this tooth in the current session', tOpenVisitFor:'Open a visit to continue this tooth', tNeedVisit:'This tooth’s sessions are not complete — continue them only from an open visit',
@@ -8769,9 +8808,172 @@ const Doc = {
           line-height:1.7">${esc(visit.done)}</div>`
         :`<div class="emp mt">${T('noDoctorNote')}</div>`)}
 
+      ${Perm.addWork()?`<button class="btn w mt2"
+        onclick="Doc.editSession('${pid}',${fdi||0},'${w.id}')">✎ ${LL('تعديل','Edit')}</button>`:''}
       ${visit?`<button class="btn w gh mt2"
         onclick="Nav.session('${visit.id}')">${T('openSession')}</button>`:''}
       <button class="btn w gh mt" onclick="Nav.back()">${T('back')}</button>`);
+  },
+
+  /*──── تعديل جلسة مكتملة ────
+    يعيد الجلسة المحفوظة كما هي في نموذج: نوع العمل، أرقام الجلسات،
+    المبلغ، الملاحظة، التاريخ، ملخص الطبيب، ومبالغ الدفعات. وكل ما
+    يُضاف (صور، علاج، دفعة) يحفظ التعديل أولاً ثم يفتح شاشته، فلا
+    يضيع ما كُتب. «حفظ» يكتب الكل ويرجع إلى بطاقة الجلسة. */
+  async editSession(pid, fdi, wid){
+    const w = (await DB.by('works','pid',pid)).find(x => x.id === wid);
+    if (!w) return toast(T('noResult'), 'e');
+    const p = await DB.get('patients', pid);
+    if (p){ S.patient = p; }
+    const visit = w.vid ? await DB.get('visits', w.vid) : null;
+    if (visit) S.visit = visit;
+    const c   = w.course || 1;
+    const rec = fdi ? await Ops.toothRec(pid, fdi) : null;
+    const plan = rec ? ((rec.plans || {})[c] || ((rec.archive || []).find(a => a.course === c) || {}).plan || null) : null;
+    const mine = new Set((w.sessionNos || []).map(Number));
+    const taken = new Set();
+    if (fdi) (await DB.by('works','pid',pid))
+      .filter(x => x.id !== w.id && Number(x.fdi) === Number(fdi) && (x.course||1) === c)
+      .forEach(x => (x.sessionNos || []).forEach(n => taken.add(Number(n))));
+    const top  = Math.max(plan?.sessions || 0, ...mine, 0);
+    const pays = (await DB.by('payments','pid',pid))
+      .filter(x => w.vid && x.vid === w.vid && Number(x.fdi||0) === Number(fdi||0) && (x.course||1) === c)
+      .sort((a,b) => (a.at||0) - (b.at||0));
+    const col = P(w.proc).col;
+
+    this._es = { pid, fdi, wid };
+    UI.sheet(`
+      <div class="shhead">
+        <div class="av mono" style="width:50px;height:50px;font-size:15px;
+          background:${col}22;color:${col};border:2px solid ${col}">${fdi ? Chart.lbl(fdi) : '—'}</div>
+        <div class="gr">
+          <div class="h2">✎ ${LL('تعديل الجلسة','Edit session')}</div>
+          <div class="tiny">${esc(p ? nm(p) : '')} · ${this.sessLabel(w)} · ${fmtD(w.at)}</div>
+        </div>
+        <button class="ib" onclick="Nav.back()">✕</button>
+      </div>
+
+      <div class="card">
+        <label class="lb">${T('workType')} <span class="req">*</span></label>
+        ${PickProc.html('es-p', w.proc, '')}
+        ${top ? `<label class="lb mt">${T('pickSessions')}</label>
+          <div class="row wrapv" id="es-chips" style="gap:6px">
+            ${Array.from({length:top},(_,i)=>i+1).map(k => {
+              const on = mine.has(k), off = taken.has(k);
+              return `<button type="button" class="btn sm ${on ? 'on' : 'gh'}" data-n="${k}"
+                ${off ? 'disabled style="opacity:.4"' : ''} onclick="Doc.toggleChip(this)">${T('sessionN')} ${k}</button>`;
+            }).join('')}</div>` : ''}
+        <div class="g2 mt">
+          <div><label class="lb">${T('sessionAmt')}</label>
+            <input id="es-a" class="mono" inputmode="numeric" dir="ltr" value="${esc(w.price || '')}"></div>
+          <div><label class="lb">${T('filterDate')}</label>
+            <input id="es-d" type="date" class="mono" value="${today(w.at)}"></div>
+        </div>
+        <div class="mt"><label class="lb">${T('workNote')}</label>
+          <input id="es-n" value="${esc(w.note || '')}"></div>
+      </div>
+
+      ${visit && Perm.writeRx() ? `<div class="card">
+        <label class="lb">📝 ${T('wsSummary')}</label>
+        <textarea id="es-done" rows="3" placeholder="${T('doneNoteHint')}">${esc(visit.done || '')}</textarea>
+      </div>` : ''}
+
+      ${pays.length ? `<div class="card">
+        <div class="lbl">${T('paid')}</div>
+        <div class="col mt">${pays.map(x => `
+          <div class="it" style="cursor:default;padding:9px 11px">
+            <div class="av g" style="width:30px;height:30px;font-size:13px">₪</div>
+            <div class="gr"><div class="tiny">${fmtD(x.at)} · ${T(x.method||'cash')}</div></div>
+            <input class="mono es-pay" data-id="${x.id}" inputmode="numeric" dir="ltr"
+              style="width:110px;text-align:center" value="${esc(x.amt)}">
+          </div>`).join('')}</div>
+      </div>` : ''}
+
+      ${w.vid ? `<div class="card">
+        <div class="lbl">${LL('إضافة إلى هذه الجلسة','Add to this session')}</div>
+        <div class="row wrapv mt" style="gap:8px">
+          <button class="btn sm gh" onclick="Doc.editGo('photo')">🖼 ${T('sessionArc')}</button>
+          ${Perm.writeRx() ? `<button class="btn sm gh" onclick="Doc.editGo('rx')">℞ ${T('giveRx')}</button>` : ''}
+          <button class="btn sm gh" onclick="Doc.editGo('pay')">💵 ${T('pay')}</button>
+        </div>
+      </div>` : ''}
+
+      <div class="row mt2" style="gap:9px">
+        <button class="btn gh gr" onclick="Nav.back()">${T('cancel')}</button>
+        <button class="btn gr" style="flex:2" onclick="Doc.editSave()">${T('save')}</button>
+      </div>`);
+    SG.attach($('#es-n'), 'worknote');
+  },
+
+  /* يكتب ما في النموذج. silent: قبل الانتقال لشاشة إضافة — لا رسائل ولا رجوع */
+  async _esWrite(silent){
+    const e = this._es; if (!e) return false;
+    const works = await DB.by('works','pid',e.pid);
+    const w = works.find(x => x.id === e.wid); if (!w) return false;
+
+    const proc = PickProc.read('es-p');
+    if (!proc){ if (!silent){ $('#es-p-q')?.classList.add('err'); toast(T('typeProc'), 'e'); } return false; }
+
+    const chips = $$('#es-chips button[data-n]');
+    let nos = null;
+    if (chips.length){
+      nos = [...new Set(chips.filter(b => b.classList.contains('on')).map(b => Number(b.dataset.n)))].sort((a,b) => a-b);
+      if (!nos.length){ if (!silent) toast(T('pickSessions'), 'e'); return false; }
+    }
+    const price = Number(enDigits($('#es-a')?.value)) || 0;
+    const note  = ($('#es-n')?.value || '').trim();
+    const dv    = $('#es-d')?.value || '';
+
+    const procChanged = proc !== w.proc;
+    w.proc = proc; w.price = price; w.note = note;
+    if (nos) w.sessionNos = nos;
+    if (dv && dv !== today(w.at)){
+      const [Y, M, D] = dv.split('-').map(Number);
+      w.at = new Date(Y, M-1, D, 12, 0, 0).getTime();
+    }
+    await DB.put('works', w);
+    if (proc.startsWith('x:')) await SG.learn('proctext', proc.slice(2));
+    await SG.learn('worknote', note);
+    if (procChanged && e.fdi){
+      const st = P(proc).st;
+      if (st) await Ops.setTooth(e.pid, e.fdi, st, w.vid);
+    }
+
+    const dn = $('#es-done');
+    if (dn && w.vid){
+      const v = await DB.get('visits', w.vid);
+      if (v && (v.done || '') !== dn.value.trim()){
+        v.done = dn.value.trim(); v._doneAt = Sync.now();
+        await DB.put('visits', v);
+        await SG.learn('donenote', v.done);
+      }
+    }
+    for (const inp of $$('.es-pay')){
+      const x = await DB.get('payments', inp.dataset.id);
+      const amt = Number(enDigits(inp.value));
+      if (x && Number.isFinite(amt) && amt >= 0 && amt !== Number(x.amt)){ x.amt = amt; await DB.put('payments', x); }
+    }
+    return true;
+  },
+
+  async editSave(){
+    if (this._esSaving) return;
+    this._esSaving = true;
+    try {
+      if (!(await this._esWrite(false))) return;
+      toast(T('saved'), 's');
+      Nav.back();
+    } finally { this._esSaving = false; }
+  },
+
+  async editGo(kind){
+    const e = this._es; if (!e) return;
+    await this._esWrite(true);
+    const w = (await DB.by('works','pid',e.pid)).find(x => x.id === e.wid);
+    if (!w || !w.vid) return;
+    if (kind === 'photo') return this.addToSession(w.vid);
+    if (kind === 'rx')    return this.rxFor(w.vid);
+    return Sec.pay(e.pid, w.vid);
   },
 
   /* نموذج الخطة */
@@ -9506,6 +9708,13 @@ const Money = {
       case 'yest':  return { from:ago(1), to:ago(1) };
       case 'week':  return { from:ago(6), to:now };
       case 'month': return { from:now.slice(0,8)+'01', to:now };
+      case 'pmonth': {
+        const m = this.f.month || now.slice(0,7);
+        const [y, mm] = m.split('-').map(Number);
+        const last = new Date(Date.UTC(y, mm, 0)).getUTCDate();
+        return { from:m + '-01', to:m + '-' + String(last).padStart(2,'0') };
+      }
+      case 'day':   { const d = this.f.day || now; return { from:d, to:d }; }
       case 'all':   return { from:'', to:'' };
       default:      return { from:this.f.from||'', to:this.f.to||'' };
     }
@@ -9514,6 +9723,8 @@ const Money = {
   spanLabel(){
     const s = this.span();
     if (!s.from && !s.to) return T('allTime');
+    if (this.f.range === 'pmonth' && s.from)
+      return new Date(s.from + 'T00:00:00Z').toLocaleDateString(isAr() ? 'ar-IQ' : 'en-GB', { month:'long', year:'numeric', timeZone:'UTC' });
     if (s.from && s.to && s.from === s.to) return fmtD(s.from);
     return `${s.from?fmtD(s.from):'…'} — ${s.to?fmtD(s.to):'…'}`;
   },
@@ -9529,64 +9740,61 @@ const Money = {
     return true;
   },
 
-  /*──────── شريط الفلتر ────────*/
+  /*──────── شريط الفلتر ────────
+    اليوم · أمس · ٧ أيام · هذا الشهر · شهر محدد · يوم محدد · من—إلى · الكل. */
   filterBar(){
+    const r = this.f.range;
     const s = this.span();
-    const chip = (k,l) => `<button class="btn sm rchip ${this.f.range===k?'':'gh'}"
-      data-k="${k}" onclick="Money.range('${k}')">${T(l)}</button>`;
-    return `<details class="acc" ${this.f.range==='custom'?'open':''}>
-      <summary>
-        <span class="accic">📅</span>
-        <span class="gr">${T('dateRange')}</span>
-        <span class="pill b" id="f-span">${this.spanLabel()}</span>
-        <span class="ar">${isAr()?'‹':'›'}</span>
-      </summary>
-      <div class="bd">
-        <div class="row wrapv" style="gap:6px">
-          ${chip('today','fToday')}${chip('yest','fYest')}${chip('week','fWeek')}
-          ${chip('month','fMonth')}${chip('all','allTime')}${chip('custom','fCustom')}
-        </div>
-        <div class="g2 mt2">
-          <div><label class="lb">${T('from')}</label>
-            <input type="date" id="f-from" value="${esc(s.from)}" onchange="Money.custom()"></div>
-          <div><label class="lb">${T('to')}</label>
-            <input type="date" id="f-to" value="${esc(s.to)}" onchange="Money.custom()"></div>
-        </div>
-      </div></details>`;
+    const chip = (k, l) => `<button class="${r === k ? 'on' : ''}" data-k="${k}"
+      onclick="Money.range('${k}')">${l}</button>`;
+    const inputs =
+        r === 'pmonth' ? `<input type="month" id="f-month" value="${esc(this.f.month || today().slice(0,7))}"
+                            onchange="Money.pickMonth(this.value)">`
+      : r === 'day'    ? `<input type="date" id="f-day" value="${esc(this.f.day || today())}"
+                            onchange="Money.pickDay(this.value)">`
+      : r === 'custom' ? `<div class="g2">
+            <div><label class="lb">${T('from')}</label>
+              <input type="date" id="f-from" value="${esc(s.from)}" onchange="Money.custom()"></div>
+            <div><label class="lb">${T('to')}</label>
+              <input type="date" id="f-to" value="${esc(s.to)}" onchange="Money.custom()"></div>
+          </div>` : '';
+    return `<div class="qd-chips" style="padding-top:0">
+        ${chip('today', T('fToday'))}${chip('yest', T('fYest'))}${chip('week', T('fWeek'))}
+        ${chip('month', T('fMonth'))}${chip('pmonth', LL('شهر محدد','A month'))}
+        ${chip('day', LL('يوم محدد','A day'))}${chip('custom', LL('من — إلى','From — To'))}
+        ${chip('all', T('allTime'))}</div>
+      ${inputs ? `<div class="card mt" style="padding:12px">${inputs}</div>` : ''}`;
   },
 
-  /* الشرائح والحقول تُحدَّث في مكانها — لا يُعاد بناء الشريط
-     حتى لا تنغلق القائمة ولا يقفز مؤشّر حقل التاريخ. */
-  syncBar(){
-    const s = this.span();
-    const ff = $('#f-from'); if (ff) ff.value = s.from;
-    const ft = $('#f-to');   if (ft) ft.value = s.to;
-    const sp = $('#f-span'); if (sp) sp.textContent = this.spanLabel();
-    $$('#acc-filter .rchip').forEach(b =>
-      b.classList.toggle('gh', b.dataset.k !== this.f.range));
+  range(k){
+    const prev = this.span();
+    this.f.range = k; this.accShown = 20;
+    if (k === 'pmonth' && !this.f.month) this.f.month = today().slice(0,7);
+    if (k === 'day' && !this.f.day) this.f.day = today();
+    if (k === 'custom'){ this.f.from = prev.from || today(); this.f.to = prev.to || today(); }
+    const bar = $('#acc-filter'); if (bar) bar.innerHTML = this.filterBar();
+    this.body();
   },
 
-  range(k){ this.f.range = k; const s = this.span();
-    this.f.from = s.from; this.f.to = s.to; this.syncBar(); this.body(); },
+  pickMonth(v){ if (!v) return; this.f.month = v; this.accShown = 20; this.body(); },
+  pickDay(v){   if (!v) return; this.f.day = v;   this.accShown = 20; this.body(); },
 
-  custom(){ this.f.range = 'custom';
+  custom(){
+    this.f.range = 'custom'; this.accShown = 20;
     this.f.from = $('#f-from')?.value || '';
     this.f.to   = $('#f-to')?.value   || '';
     /* «من» بعد «إلى» كان يُخرج فترة فارغة بلا تفسير — يُقلبان */
     if (this.f.from && this.f.to && this.f.from > this.f.to) [this.f.from, this.f.to] = [this.f.to, this.f.from];
-    this.syncBar(); this.body(); },
+    this.body();
+  },
 
   resetF(){ this.f.fdi = ''; this.f.proc = ''; this.stats(); },
 
   /*──────── العرض ────────*/
   async draw(){
+    this.view = 'acc';
     $('#view').innerHTML = `
-      <div class="segs">
-        ${[['acc','accMoney'],['stat','accStats'],['pts','accPatients']].map(([k,l])=>
-          `<button class="${this.view===k?'on':''}"
-             onclick="Money.set('${k}')">${T(l)}</button>`).join('')}
-      </div>
-      ${this.view!=='pts'?`<div id="acc-filter" class="mt2">${this.filterBar()}</div>`:''}
+      <div id="acc-filter">${this.filterBar()}</div>
       <div id="acc-body" class="mt2">${UI.spin()}</div>`;
     return this.body();
   },
@@ -9638,85 +9846,127 @@ const Money = {
       </div>`).join('');
   },
 
-  /*═══════ ١) الحسابات ═══════*/
+  /*═══════ ١) الحسابات ═══════
+    الشاشة كلها: المقبوض ضمن الفلتر، تحته غير الواصل (ينقر فيفتح قائمة
+    المتأخرين مع واتساب)، ثم المرضى والأعمال المنفّذة — عشرون عشرون. */
+  accShown:20, accQ:'', _due:[], _rows:[],
+
   async accounts(){
     const box = $('#acc-body'); if (!box) return;
-    box.innerHTML = UI.spin();
+    const [wAll, pAll, pts] = await Promise.all([DB.all('works'), DB.all('payments'), DB.all('patients')]);
+    if (!$('#acc-body')) return;                       /* غادر المستخدم أثناء التحميل */
+    const pm = {}; pts.forEach(p => pm[p.id] = p);
+    const s  = this.span();
+    const everything = !s.from && !s.to;
 
-    const d   = await this.data();
-    const due = Math.max(0, d.total - d.paid);
-    const pm  = await this.ptMap();
+    const wIn = wAll.filter(w => this.inSpan(w.at));
+    const collected = pAll.filter(x => this.inSpan(x.at)).reduce((a, x) => a + Number(x.amt || 0), 0);
 
-    const byDay = {};
-    d.pays.forEach(x => { if (!x.at) return; const k = today(x.at); byDay[k] = (byDay[k]||0) + Number(x.amt||0); });
-    const days = Object.entries(byDay).sort((a,b)=>a[0].localeCompare(b[0]));
-    const dmax = Math.max(1, ...days.map(x=>x[1]));
+    /* غير الواصل: مراجعو هذه الفترة الذين ما زال عليهم مبلغ — بمتبقّيهم الحقيقي
+       (كل أعمالهم مطروحاً منها كل دفعاتهم) ليطابق ما يقوله الملف */
+    const bill = new Map(), paid = new Map();
+    wAll.forEach(w => bill.set(w.pid, (bill.get(w.pid) || 0) + Number(w.price || 0)));
+    pAll.forEach(x => paid.set(x.pid, (paid.get(x.pid) || 0) + Number(x.amt || 0)));
+    const scope = everything ? [...bill.keys()] : [...new Set(wIn.map(w => w.pid))];
+    this._due = scope.map(id => ({ p:pm[id], due:(bill.get(id) || 0) - (paid.get(id) || 0) }))
+      .filter(r => r.p && r.due > 0).sort((a, b) => b.due - a.due);
+    const dueSum = this._due.reduce((a, r) => a + r.due, 0);
 
-    const payRows = d.pays.sort((a,b)=>(b.at||0)-(a.at||0)).map(x=>`
-      <div class="it" style="cursor:default">
-        <div class="av g">₪</div>
-        <div class="gr">
-          <div class="h3 ell">${esc(pm[x.pid]?nm(pm[x.pid]):'—')}</div>
-          <div class="tiny">${T(x.method||'cash')} · ${fmtD(x.at)} ${fmtT(x.at)}
-            ${x.fdi?` · ${T('tooth')} ${Chart.lbl(x.fdi)}`:''}</div>
-        </div>
-        <span class="mono" style="font-weight:800;color:var(--ok)">${N(x.amt)}</span>
-      </div>`).join('');
+    /* المرضى والأعمال: لكل مراجع أعماله ضمن الفترة، الأحدث أولاً */
+    const g = {};
+    wIn.forEach(w => { (g[w.pid] ||= { p:pm[w.pid], works:[], total:0, last:0 });
+      g[w.pid].works.push(w); g[w.pid].total += Number(w.price || 0);
+      g[w.pid].last = Math.max(g[w.pid].last, w.at || 0); });
+    this._rows = Object.values(g).filter(r => r.p).sort((a, b) => b.last - a.last);
+    this.accShown = Math.max(20, this.accShown);
 
-    const workRows = d.works.sort((a,b)=>(b.at||0)-(a.at||0)).map(w=>`
-      <tr onclick="Sec.file('${w.pid}')">
-        <td class="ell" style="max-width:110px">${esc(pm[w.pid]?nm(pm[w.pid]):'—')}</td>
-        <td class="mono" style="color:${P(w.proc).col};font-weight:700">
-          ${w.fdi?Chart.lbl(w.fdi):'—'}</td>
-        <td class="tiny">${esc(pName(w.proc))}</td>
-        <td class="mono">${N(w.price)}</td>
-        <td class="tiny">${fmtD(w.at)}</td>
-      </tr>`).join('');
-
-    const accBox = (icon, title, count, body, open) => `
-      <details class="acc mt2" ${open?'open':''}>
-        <summary><span class="accic">${icon}</span>
-          <span class="gr">${title}</span>
-          <span class="pill n">${count}</span>
-          <span class="ar">${isAr()?'‹':'›'}</span></summary>
-        <div class="bd">${body}</div></details>`;
-
+    let cur = ''; try { cur = CFG.data.currency || ''; } catch(_){}
     box.innerHTML = `
-      <div class="card ctr">
-        <div class="tiny" style="font-weight:700">${T('collected')} · ${this.spanLabel()}</div>
-        <div class="mono h1" style="color:var(--ok);margin-top:4px">${N(d.paid)}</div>
+      <div class="card acc-hero">
+        <div class="tiny" style="font-weight:700">${T('collected')} · ${esc(this.spanLabel())}</div>
+        <div class="mono h1" style="color:var(--ok);margin-top:6px">${N(collected)}
+          ${cur ? `<span class="tiny" style="color:var(--ink3)">${esc(cur)}</span>` : ''}</div>
       </div>
 
-      <div class="g3 mt2">
-        ${this.card(T('worksTotal'), N(d.total))}
-        ${this.card(T('dueNow'), N(due), due>0?'var(--bd)':'var(--ink3)')}
-        ${this.card(T('workCount'), d.works.length, null, `${d.pays.length} ${T('payCount')}`)}
+      <button class="acc-due ${dueSum ? '' : 'zero'}" ${dueSum ? 'onclick="Money.dueList()"' : ''}>
+        <span class="gr">
+          <span class="h3" style="display:block">${LL('غير واصل','Not received')}</span>
+          <span class="tiny">${this._due.length} ${LL('مراجع','patients')}</span>
+        </span>
+        <span class="mono h2" style="color:${dueSum ? 'var(--bd)' : 'var(--ink3)'}">${N(dueSum)}</span>
+        ${dueSum ? `<span style="color:var(--ink3)">${isAr() ? '‹' : '›'}</span>` : ''}
+      </button>
+
+      <div class="lbl mt2">🦷 ${LL('المرضى والأعمال المنفذة','Patients & performed work')}</div>
+      <div class="sbar mt">
+        <input id="acc-q" placeholder="${T('searchAcc')}" value="${esc(this.accQ)}">
+        <button class="btn" onclick="Money.accSearch()">🔎 ${LL('بحث','Search')}</button>
       </div>
+      <div id="acc-wl" class="col mt2"></div>`;
 
-      ${days.length>1?accBox('📈', T('byDayIncome'), days.length, `
-        <div style="display:flex;align-items:flex-end;gap:3px;height:130px">
-          ${days.map(([k,val])=>`
-            <div class="gr" style="display:flex;flex-direction:column;justify-content:flex-end;
-                 height:100%" title="${k} — ${N(val)}">
-              <div class="mono" style="font-size:8.5px;text-align:center;
-                color:var(--ink3);margin-bottom:3px">${N(val)}</div>
-              <div style="height:${Math.max(4, val/dmax*100)}%;background:var(--br);
-                border-radius:6px 6px 0 0;min-height:4px"></div>
-              <div class="mono" style="font-size:8.5px;text-align:center;
-                color:var(--ink3);margin-top:4px">${k.slice(8)}/${k.slice(5,7)}</div>
-            </div>`).join('')}
-        </div>`, true):''}
+    const inp = $('#acc-q'); let tm;
+    inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => this.accSearch(), 200); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ clearTimeout(tm); this.accSearch(); } });
+    this.accList();
+  },
 
-      ${accBox('💵', T('gotPays'), d.pays.length,
-        payRows?`<div class="col">${payRows}</div>`:`<div class="emp">${T('noData')}</div>`)}
+  accSearch(){ this.accQ = $('#acc-q')?.value || ''; this.accShown = 20; this.accList(); },
+  accMore(){ this.accShown += 20; this.accList(); },
 
-      ${accBox('🦷', T('doneWorks'), d.works.length,
-        workRows?`<table class="tbl">
-          <thead><tr><th>${T('name')}</th><th>${T('workSite')}</th><th>${T('workType')}</th>
-            <th>${T('amountPaid')}</th><th>${T('filterDate')}</th></tr></thead>
-          <tbody>${workRows}</tbody></table>`:`<div class="emp">${T('noData')}</div>`)}
+  accList(){
+    const box = $('#acc-wl'); if (!box) return;
+    const q  = this.accQ.trim().toLowerCase();
+    const qd = q.replace(/\D/g, '');
+    const rows = !q ? this._rows : this._rows.filter(r =>
+      nm(r.p).toLowerCase().includes(q) || String(r.p.mrn || '').toLowerCase().includes(q)
+      || (qd && (r.p.phone || '').replace(/\D/g, '').includes(qd)));
+    const show = rows.slice(0, this.accShown);
+    const left = rows.length - show.length;
+    box.innerHTML = show.map(r => {
+      const txt = r.works.slice().sort((a, b) => (a.at || 0) - (b.at || 0))
+        .map(w => (w.fdi ? Chart.lbl(w.fdi) + ' ' : '') + pName(w.proc)).join(' · ');
+      return `<div class="it" onclick="Sec.file('${r.p.id}')">
+        <div class="av">${esc(nm(r.p).charAt(0) || '?')}</div>
+        <div class="gr">
+          <div class="h3 ell">${esc(nm(r.p))}</div>
+          <div class="tiny ell">${esc(txt)}</div>
+        </div>
+        <span class="mono" style="font-weight:800">${N(r.total)}</span>
+      </div>`; }).join('')
+      + (left > 0 ? `<button class="btn w gh" onclick="Money.accMore()">${LL('المزيد','More')} (${left})</button>` : '')
+      || `<div class="emp">${this.accQ ? T('noResult') : T('noData')}</div>`;
+    if (!show.length) box.innerHTML = `<div class="emp">${this.accQ ? T('noResult') : T('noData')}</div>`;
+  },
 
-      <button class="btn w gh mt2" onclick="Print.day()">${T('printDay')}</button>`;
+  /* كل من لم يدفع كاملاً ضمن الفترة — الأكبر مبلغاً أولاً، مع مراسلة واتساب */
+  dueList(){
+    const rows = this._due || [];
+    const sum  = rows.reduce((a, r) => a + r.due, 0);
+    const W    = window.Mina && window.Mina.Wa;
+    let cur = ''; try { cur = CFG.data.currency || ''; } catch(_){}
+    UI.sheet(`
+      <div class="shhead">
+        <div class="av w">₪</div>
+        <div class="gr"><div class="h2">${LL('غير واصل','Not received')}</div>
+          <div class="tiny mono">${rows.length} ${LL('مراجع','patients')} · ${N(sum)} ${esc(cur)}</div></div>
+        <button class="ib" onclick="UI.close()">✕</button>
+      </div>
+      <div class="col">${rows.map(({ p, due }) => {
+        const msg = LL(`السلام عليكم ${nm(p)}، نذكّركم بوجود مبلغ متبقٍّ قدره ${N(due)} ${cur} في ${W ? W.clinic() : ''}. شكراً لتعاونكم.`,
+                       `Hello ${nm(p)}, a friendly reminder of an outstanding balance of ${N(due)} ${cur} at ${W ? W.clinic() : ''}. Thank you.`);
+        const url = W ? W.url(p.phone, msg) : '';
+        return `<div class="it" onclick="UI.close();Sec.file('${p.id}')">
+          <div class="av w">${esc(nm(p).charAt(0) || '?')}</div>
+          <div class="gr"><div class="h3 ell">${esc(nm(p))}</div>
+            <div class="tiny mono">${T('file')} ${esc(p.mrn || '')}</div></div>
+          <div class="col" style="gap:5px;align-items:flex-end">
+            <span class="pill w mono">${N(due)}</span>
+            ${url ? `<a class="wa" href="${url}" target="_blank" rel="noopener noreferrer"
+                data-wa-n="${W.num(p.phone)}" data-wa-t="${esc(msg)}"
+                onclick="event.stopPropagation()">💬 ${LL('تذكير','Remind')}</a>` : ''}
+          </div></div>`; }).join('')
+        || `<div class="emp">${LL('لا مبالغ متبقية ✓','Nothing outstanding ✓')}</div>`}</div>
+      <button class="btn w gh mt2" onclick="UI.close()">${T('close')}</button>`);
   },
 
   /*═══════ ٢) الإحصائيات ═══════*/
@@ -11410,6 +11660,7 @@ const Scan = {
   },
 };
 /*═══════════════ المواعيد القادمة ═══════════════*/
+const LL = (ar, en) => isAr() ? ar : en;
 const Appt = {
   /* تحديد الموعد يقع بعد الإنهاء، لكنه يُطلب أحياناً من داخل
      الجلسة. فيُحرس بالحارس نفسه: بلا تحديد الجلسة المنفَّذة لا
@@ -11501,7 +11752,8 @@ const Appt = {
     /* الموعد بلا معرفة الجلسة المنفَّذة يخرج على رقم خاطئ */
     if (await this.guard(pid, vid)) return;
     const d = new Date(); d.setDate(d.getDate()+7);
-    const iso = d.toISOString().slice(0,10);
+    /* من التقويم: اليوم المحدد فيه هو الافتراضي (إن لم يكن قد مضى) */
+    const iso = (this._pre?.day && this._pre.day >= today()) ? this._pre.day : d.toISOString().slice(0,10);
     UI.sheet(`
       <div class="shhead"><div class="gr">
         <div class="h2">${T('nextVisit')}</div>
@@ -11539,8 +11791,12 @@ const Appt = {
   async send(pid, vid){
     const d = $('#ap-d')?.value, t = $('#ap-t')?.value;
     if (!d || !t){ $('#ap-d').classList.add('err'); return; }
-    await DB.put('appts', { id:uid(), pid, fromVid:vid, day:d, time:t,
-                            note:($('#ap-n').value||'').trim(), st:'open', at:Date.now() });
+    const rec = { id:uid(), pid, fromVid:vid, day:d, time:t,
+                  note:($('#ap-n').value||'').trim(), st:'open', at:Date.now() };
+    /* حجز من تقويم طبيب بعينه يُنسب إليه */
+    if (this._pre?.doc) rec._own = this._pre.doc;
+    await DB.put('appts', rec);
+    this.sel = d; this.ym = d.slice(0,7); this._pre = null;
     /* رفع علامة الانتظار عن الزيارة بعد تحديد الموعد */
     const vi = await DB.get('visits', vid);
     if (vi && vi.needAppt){ vi.needAppt = false; await DB.put('visits', vi); }
@@ -11548,64 +11804,229 @@ const Appt = {
     toast(T('apptSent'),'s'); Nav.home();
   },
 
-  /* لوحة كل المواعيد القادمة — قسم مستقل للطبيب والسكرتير */
-  bq:'',
-  async board(){
-    const v = $('#view');
-    if (!$('#ap-q')){
-      v.innerHTML = `
-        <div class="sbar">
-          <button class="btn" onclick="Appt.picker()">＋ ${T('newAppt')}</button>
-          <input id="ap-q" placeholder="${T('apSearch')}" value="${esc(this.bq)}">
-          <span class="pill b" id="ap-n">0</span>
-        </div>
-        <div id="ap-list" class="col mt2">${UI.spin()}</div>`;
-      const i = $('#ap-q'); let tm;
-      i.oninput = () => { clearTimeout(tm); this.bq = i.value;
-                          tm = setTimeout(()=>this.board(), 200); };
-    }
-    const box = $('#ap-list'); if (!box) return;
+  /*──── تقويم المواعيد ────
+    الطبيب يرى تقويمه هو؛ والسكرتير يرى أسماء الأطباء فوق التقويم
+    فيختار طبيباً ويرى تقويمه ويحجز له. الحالة (الشهر واليوم والطبيب)
+    تبقى في الكائن، فالرجوع من ملف مراجع يعيد المكان نفسه. */
+  ym:'', sel:'', cd:'all', _pre:null,
 
-    const q  = this.bq.trim().toLowerCase();
-    const qd = q.replace(/\D/g,'');
-    const all = (await DB.all('appts')).filter(a => a.st==='open')
-                 .sort((a,b)=> (a.day+a.time).localeCompare(b.day+b.time));
+  /* أطباء السكرتير (من ربطوه) — للطبيب لا قائمة: تقويمه وحده */
+  async docList(){
+    if (S.role !== 'secretary') return [];
+    try { await Staff.load(); } catch(_){}
+    return Sec.qDocList();
+  },
+
+  /* دالة تقول: هل يظهر هذا الموعد في التقويم الحالي؟ */
+  scope(docs){
+    if (S.role === 'doctor'){
+      const others = new Set(Sec.qDocList().map(d => d.uid));
+      return a => Sec.isMineK(Sec.qOwner(a), others);
+    }
+    if (this.cd !== 'all' && this.cd !== '_' && !docs.some(d => d.uid === this.cd)) this.cd = 'all';
+    if (this.cd === 'all') return () => true;
+    return a => Sec.qOwner(a) === this.cd;
+  },
+
+  async board(){
+    const v = $('#view'); if (!v) return;
+    this._pre = null;
     const td = today();
-    const rows = [];
-    for (const a of all){
+    if (!this.sel) this.sel = td;
+    if (!this.ym)  this.ym  = this.sel.slice(0,7);
+    const docs  = await this.docList();
+    const inSc  = this.scope(docs);
+    const all   = (await DB.all('appts')).filter(a => a.day && inSc(a));
+    const appts = all.filter(a => ['open','done','missed'].includes(a.st));
+    const notes = all.filter(a => a.st === 'note');
+
+    const byDay = {}, noteDay = {};
+    appts.forEach(a => (byDay[a.day] ||= []).push(a));
+    notes.forEach(a => (noteDay[a.day] ||= []).push(a));
+
+    /* شريط الأطباء — للسكرتير فقط */
+    let bar = '';
+    if (S.role === 'secretary' && docs.length){
+      const base = (await DB.all('appts')).filter(a => a.day && a.st === 'open' && a.day >= td);
+      const cnt = k => base.filter(a => k === 'all' || Sec.qOwner(a) === k).length;
+      const chip = (k, label) => `<button class="${this.cd === k ? 'on' : ''}"
+        onclick="Appt.pickDoc('${esc(k)}')">${esc(label)}<span class="n">${cnt(k)}</span></button>`;
+      const hasNone = (await DB.all('appts')).some(a => a.day && a.st === 'open' && Sec.qOwner(a) === '_');
+      bar = `<div class="qd-chips" style="padding-top:0;margin-bottom:10px">
+        ${chip('all', LL('كل الأطباء','All doctors'))}
+        ${docs.map(d => chip(d.uid, '🦷 ' + (d.name || T('ofDoctor')))).join('')}
+        ${hasNone ? chip('_', LL('بدون طبيب','No doctor')) : ''}</div>`;
+    }
+
+    /* شبكة الشهر */
+    const [y, m] = this.ym.split('-').map(Number);
+    const first  = new Date(Date.UTC(y, m-1, 1));
+    const wk0    = isAr() ? 6 : 0;                       /* السبت أولاً بالعربية */
+    const lead   = (first.getUTCDay() - wk0 + 7) % 7;
+    const dim    = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const names  = isAr() ? ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة']
+                          : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const title  = first.toLocaleDateString(isAr() ? 'ar-IQ' : 'en-GB', { month:'long', year:'numeric', timeZone:'UTC' });
+    let cells = '<span class="cal-d e"></span>'.repeat(lead);
+    for (let d = 1; d <= dim; d++){
+      const k  = `${this.ym}-${String(d).padStart(2,'0')}`;
+      const n  = (byDay[k] || []).filter(a => a.st !== 'missed').length;
+      const has = (byDay[k] || []).length > 0;
+      cells += `<button class="cal-d ${k === td ? 'tod' : ''} ${k === this.sel ? 'sel' : ''} ${k < td ? 'past' : ''}"
+        onclick="Appt.selDay('${k}')" aria-label="${k}">${d}
+        ${has ? `<i class="bar"></i>` : ''}${n > 1 ? `<span class="cn">${n}</span>` : ''}
+        ${noteDay[k] ? '<i class="nt"></i>' : ''}</button>`;
+    }
+
+    /* اليوم المحدد */
+    const sd   = new Date(this.sel + 'T00:00:00');
+    const loc  = isAr() ? 'ar-IQ' : 'en-GB';
+    const full = sd.toLocaleDateString(loc, { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    const rows = (byDay[this.sel] || []).slice().sort((a,b) => String(a.time||'').localeCompare(String(b.time||'')));
+    const items = [];
+    for (const a of rows){
       const p = await DB.get('patients', a.pid); if (!p) continue;
-      if (q && !( nm(p).toLowerCase().includes(q)
-               || String(p.mrn||'').toLowerCase().includes(q)
-               || String(p.bc||'') === q
-               || (qd && (p.phone||'').replace(/\D/g,'').includes(qd)) )) continue;
-      const diff = Math.round((new Date(a.day) - new Date(td)) / 86400000);
-      const when = diff < 0 ? T('overdue') : diff === 0 ? T('todayWord')
-                 : diff === 1 ? T('tomorrow') : `${T('daysLeft')} ${diff} ${T('dayWord')}`;
-      const tone = diff < 0 ? 'r' : diff === 0 ? 'b' : diff <= 2 ? 'w' : 'n';
-      const dayName = new Date(a.day+'T00:00:00')
-        .toLocaleDateString(isAr()?'ar-IQ':'en-GB',{weekday:'long'});
-      /* المتأخّر يومض بالأحمر: مرّ موعده ولم يأتِ، وهذا وحده
-         يستحق نظرة قبل غيره. */
-      const late = diff < 0;
-      rows.push(`<div class="it ${late?'live':''}" onclick="Appt.detail('${a.id}','${p.id}')">
-        <div class="av ${tone==='r'?'r':tone==='b'?'':'w'}">${late?'⚠':'📅'}</div>
+      const late = a.st === 'open' && a.day < td;
+      const pill = a.st === 'done'   ? `<span class="pill g">${LL('حضر','Attended')}</span>`
+                 : a.st === 'missed' ? `<span class="pill r">${LL('لم يحضر','Missed')}</span>`
+                 : late              ? `<span class="pill r">${T('overdue')}</span>`
+                 :                     `<span class="pill b">${LL('محجوز','Booked')}</span>`;
+      const own  = Sec.qOwner(a);
+      const dn   = (S.role === 'secretary' && this.cd === 'all' && own !== '_') ? Staff.name(own) : '';
+      items.push(`<div class="it ${late ? 'live' : ''}" onclick="Sec.file('${p.id}')">
+        <div class="av ${a.st === 'missed' || late ? 'r' : a.st === 'done' ? 'g' : ''}">${esc(nm(p).charAt(0) || '?')}</div>
         <div class="gr">
-          <div class="row" style="gap:6px">
-            ${late?'<span class="dotlive"></span>':''}
-            <div class="h3 ell">${esc(nm(p))}</div>
-          </div>
-          <div class="mono tiny">${esc(dayName)} · ${fmtD(a.day)} — ${esc(a.time||'')}</div>
-          ${a.note?`<div class="tiny" style="margin-top:2px">${esc(a.note)}</div>`:''}
+          <div class="h3 ell">${esc(nm(p))}</div>
+          <div class="mono tiny">${esc(a.time || '—')}${dn ? ' · 🦷 ' + esc(dn) : ''}</div>
+          ${a.note ? `<div class="tiny" style="margin-top:2px">${esc(a.note)}</div>` : ''}
         </div>
         <div class="col" style="gap:5px;align-items:flex-end">
-          <span class="pill ${tone}">${when}</span>
-          <button class="btn xs gh" onclick="event.stopPropagation();Appt.cancel('${a.id}')">✕</button>
+          ${pill}
+          <div class="row" style="gap:5px">
+            <button class="btn xs gh" onclick="event.stopPropagation();Appt.detail('${a.id}','${p.id}')">⋯</button>
+            ${a.st === 'open' ? `<button class="btn xs gh" onclick="event.stopPropagation();Appt.cancel('${a.id}')">✕</button>` : ''}
+          </div>
         </div>
       </div>`);
     }
-    const n = $('#ap-n'); if (n) n.textContent = rows.length;
-    box.innerHTML = rows.join('')
-      || `<div class="emp">${this.bq ? T('apNone') : T('noNext')}</div>`;
+
+    const dayNotes = (noteDay[this.sel] || []).map(n => {
+      const own = Sec.qOwner(n);
+      const dn  = (S.role === 'secretary' && own !== '_') ? Staff.name(own) : '';
+      return `<div class="day-note">
+        <div class="row" style="justify-content:space-between;gap:8px">
+          <span class="tiny" style="font-weight:800;color:var(--gold)">📝 ${LL('ملاحظة اليوم','Day note')}${dn ? ' · ' + esc(dn) : ''}</span>
+          <button class="btn xs gh" onclick="Appt.note('${n.id}')">✎ ${LL('تعديل','Edit')}</button>
+        </div>
+        <div class="tx mt">${esc(n.text || '')}</div></div>`;
+    }).join('');
+
+    v.innerHTML = `
+      ${bar}
+      <div class="card cal">
+        <div class="cal-h">
+          <button class="ib" onclick="Appt.mon(-1)" aria-label="prev">${isAr() ? '›' : '‹'}</button>
+          <div class="cal-t">${esc(title)}</div>
+          <button class="ib" onclick="Appt.mon(1)" aria-label="next">${isAr() ? '‹' : '›'}</button>
+        </div>
+        <div class="cal-w">${names.map(n => `<span>${n}</span>`).join('')}</div>
+        <div class="cal-g">${cells}</div>
+        <div class="cal-leg">
+          <span><i style="width:16px;height:3.5px;border-radius:9px;background:var(--br)"></i>${LL('يوم فيه موعد','Has appointments')}</span>
+          <span><i style="width:9px;height:9px;border-radius:9px;background:var(--gold)"></i>${LL('ملاحظة','Note')}</span>
+          <button class="btn xs gh" onclick="Appt.goToday()">${LL('اليوم','Today')}</button>
+        </div>
+      </div>
+
+      <div class="card mt2">
+        <div class="cal-day-h">
+          <div>
+            <div class="h3">${esc(full)}</div>
+            <div class="tiny">${rows.length ? rows.length + ' ' + LL('موعد','appointment(s)') : LL('لا مواعيد في هذا اليوم','No appointments this day')}</div>
+          </div>
+          <div class="row" style="gap:7px">
+            <button class="btn sm gh" onclick="Appt.note()">📝 ${LL('ملاحظة','Note')}</button>
+            <button class="btn sm" onclick="Appt.add()">＋ ${LL('حجز','Book')}</button>
+          </div>
+        </div>
+        ${dayNotes}
+        <div class="col mt2">${items.join('')}</div>
+      </div>`;
+  },
+
+  selDay(k){ this.sel = k; this.ym = k.slice(0,7); this.board(); },
+  goToday(){ this.sel = today(); this.ym = this.sel.slice(0,7); this.board(); },
+  pickDoc(k){ this.cd = k; this.board(); },
+  mon(d){
+    const [y, m] = this.ym.split('-').map(Number);
+    const n = new Date(Date.UTC(y, m-1+d, 1));
+    this.ym = n.getUTCFullYear() + '-' + String(n.getUTCMonth()+1).padStart(2,'0');
+    this.board();
+  },
+
+  /* الطبيب المقصود بحجز أو ملاحظة جديدة:
+     '' = الافتراضي (الطبيب نفسه، أو بلا طبيب) · null = أُلغي الاختيار */
+  async target(){
+    if (S.role !== 'secretary') return '';
+    const docs = await this.docList();
+    if (this.cd !== 'all') return this.cd === '_' ? '' : this.cd;
+    if (docs.length <= 1) return docs[0]?.uid || '';
+    return await Own.pick(docs);
+  },
+
+  async add(){
+    const doc = await this.target();
+    if (doc === null) return;
+    this.picker();
+    this._pre = { day:this.sel, doc };
+  },
+
+  /*──── ملاحظة اليوم ──── */
+  async note(id){
+    let n = id ? await DB.get('appts', id) : null;
+    let doc = '';
+    if (!n){
+      doc = await this.target();
+      if (doc === null) return;
+      /* ملاحظة موجودة لنفس اليوم والطبيب: تُفتح للتعديل بدل تكرارها */
+      const key = 'dn_' + this.sel + '_' + (doc || (S.role === 'doctor' ? S.user?.uid : '') || '_');
+      n = await DB.get('appts', key);
+    }
+    const day = n ? n.day : this.sel;
+    const nid = n ? n.id : 'dn_' + day + '_' + (doc || (S.role === 'doctor' ? S.user?.uid : '') || '_');
+    this._nd = { id:nid, day, doc, old:n };
+    UI.sheet(`
+      <div class="shhead"><div class="gr">
+        <div class="h2">📝 ${LL('ملاحظة اليوم','Day note')}</div>
+        <div class="sub">${esc(new Date(day+'T00:00:00').toLocaleDateString(isAr()?'ar-IQ':'en-GB',
+          { weekday:'long', day:'numeric', month:'long', year:'numeric' }))}</div>
+      </div><button class="ib" onclick="Appt.noteClose()">✕</button></div>
+      <div class="card mt2">
+        <textarea id="dn-text" rows="5" placeholder="${LL('اكتب ملاحظتك لهذا اليوم…','Write a note for this day…')}">${esc(n?.text || '')}</textarea>
+      </div>
+      <div class="row mt2" style="gap:9px">
+        ${n ? `<button class="btn gh gr" style="color:var(--bd)" onclick="Appt.noteDel()">🗑 ${LL('حذف','Delete')}</button>` : ''}
+        <button class="btn gh gr" onclick="Appt.noteClose()">${T('cancel')}</button>
+        <button class="btn gr" style="flex:2" onclick="Appt.noteSave()">${T('save')}</button>
+      </div>`);
+    setTimeout(() => $('#dn-text')?.focus(), 120);
+  },
+  noteClose(){ UI.close(); this.board(); },
+  async noteSave(){
+    const d = this._nd; if (!d) return;
+    const text = ($('#dn-text')?.value || '').trim();
+    if (!text){ if (d.old) return this.noteDel(true); return this.noteClose(); }
+    const rec = d.old ? { ...d.old, text }
+                      : { id:d.id, pid:'', day:d.day, st:'note', text, at:Date.now() };
+    if (!d.old && d.doc) rec._own = d.doc;
+    await DB.put('appts', rec);
+    toast(T('saved'), 's'); this.noteClose();
+  },
+  async noteDel(noAsk){
+    const d = this._nd; if (!d || !d.old) return;
+    if (!noAsk && !ask()) return;
+    await DB.del('appts', d.old.id);
+    toast(T('deleted')); this.noteClose();
   },
 
   /* فتح زيارة من الموعد: الموعد أدّى غرضه فيُغلق ويختفي من
@@ -13936,7 +14357,7 @@ const PAGES = [
   'Sec.file','Sec.visit','Sec.newPt','Sec.showMH','Sec.bookInfo','Sec.barcode','Sec.pay','Sec.addWork',
   'Doc.session','Doc.sessionRx','Doc.sessionArc','Doc.sessionInfo','Doc.tooth',
   'Doc.pickFile','Doc.viewFile','Doc.editPlan','Doc.doSession','Doc.statusPicker',
-  'Doc.toothCourse','Doc.sessionCard',
+  'Doc.toothCourse','Doc.sessionCard','Doc.editSession',
   /* Doc.openToothFile موزّع لا صفحة: يقرّر أيّ صفحة تُفتح ثم يسلّمها السجل.
      لو سُجّل كصفحة لأعاد رسم صفحة السن عند «رجوع» فلا تُغلق أبداً. */
   'Rx.view','Rx.sheet','Ph.open','Scan.open',
