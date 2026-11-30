@@ -1256,6 +1256,14 @@ html[dir=ltr] .sbar input{background-position:left 15px center,0 0,0 0}
 @keyframes neonBreath{0%,100%{border-color:color-mix(in srgb,var(--kc) 50%,transparent)}50%{border-color:var(--kc)}}
 @media (prefers-reduced-motion:reduce){ .sbar input,.kpi{animation:none!important} }
 
+/*──── تحديد عدة أسنان ────*/
+svg.chart g.msel rect{stroke:var(--gold)!important;stroke-width:3.6!important}
+svg.chart g.msel{filter:drop-shadow(0 0 4px var(--gold))}
+svg.chart g{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mbar{position:fixed;inset-inline:12px;bottom:14px;z-index:90;display:flex;align-items:center;gap:8px;
+  padding:10px 12px;border-radius:16px;background:var(--surface);border:1px solid var(--gold2);
+  box-shadow:var(--sh),0 12px 32px rgba(0,0,0,.28);max-width:520px;margin-inline:auto}
+.mbar .mb-n{flex:1;font-weight:700;font-size:13.5px}
 /*──── تقويم المواعيد ────*/
 .cal{padding:14px 12px 12px}
 .cal-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -3128,6 +3136,7 @@ const UI = {
     return $('#sheet .sh');
   },
   close(){
+    try { Chart.multiClear(); } catch(_){}
     /* الكاميرا تبقى شغّالة لو أُغلقت الصفحة دون إيقافها */
     if (typeof Scan !== 'undefined' && Scan.stream) Scan.stop(true);
     $('#sheet').innerHTML=''; document.body.style.overflow='';
@@ -3259,9 +3268,58 @@ const UNIV={}; [[18,17,16,15,14,13,12,11],[21,22,23,24,25,26,27,28],
   [38,37,36,35,34,33,32,31],[41,42,43,44,45,46,47,48]].flat().forEach((f,i)=>UNIV[f]=i+1);
 
 const Chart = {
+  /*──── تحديد عدة أسنان ────
+    ضغطة مطوّلة على سنّ تبدأ التحديد، ثم كل نقرة تضيف سنّاً أو تُزيله.
+    يظهر شريط «عمل خطة» تحته: خطة واحدة تُطبَّق على كل الأسنان المحددة. */
+  multi:new Set(), _lpT:null, _lpOn:false, _lpXY:null,
+  canMulti(){ return !!(S.patient && typeof Perm !== 'undefined' && Perm.addWork()); },
+  down(e, f){
+    this._lpOn = false; clearTimeout(this._lpT); this._lpT = null;
+    if (!this.canMulti()) return;
+    this._lpXY = [e.clientX, e.clientY];
+    const g = e.currentTarget;
+    this._lpT = setTimeout(() => {
+      this._lpT = null; this._lpOn = true;
+      this.toggleMulti(g, f, true);
+      if (navigator.vibrate) try { navigator.vibrate(18); } catch(_){}
+    }, 450);
+  },
+  mv(e){
+    if (this._lpT && this._lpXY && Math.hypot(e.clientX - this._lpXY[0], e.clientY - this._lpXY[1]) > 10){
+      clearTimeout(this._lpT); this._lpT = null;
+    }
+  },
+  up(){ if (this._lpT){ clearTimeout(this._lpT); this._lpT = null; } },
+  toggleMulti(g, f, force){
+    if (this.multi.has(f) && !force) this.multi.delete(f); else this.multi.add(f);
+    if (g) g.classList.toggle('msel', this.multi.has(f));
+    this.mbar();
+  },
+  mbar(){
+    let b = document.getElementById('mbar');
+    const n = this.multi.size;
+    if (!n){ if (b) b.remove(); return; }
+    if (!b){ b = el('<div id="mbar" class="mbar"></div>'); document.body.appendChild(b); }
+    b.innerHTML = `<span class="mb-n">${n} ${isAr() ? 'أسنان محددة' : 'teeth selected'}</span>
+      <button class="btn sm" onclick="Chart.multiPlan()">📋 ${isAr() ? 'عمل خطة' : 'Make a plan'}</button>
+      <button class="btn sm gh" onclick="Chart.multiClear()">${T('cancel')}</button>`;
+  },
+  multiClear(){
+    this.multi.clear();
+    document.querySelectorAll('svg.chart g.msel').forEach(g => g.classList.remove('msel'));
+    this.mbar();
+  },
+  multiPlan(){
+    const t = [...this.multi].sort((a, b) => a - b);
+    this.multiClear();
+    if (t.length) Doc.groupPlan(t);
+  },
+
   /* لمسة السن: نبضة وحلقة تتسع، ثم تُفتح صفحته — مهلة قصيرة تكفي
      لترى العين أن السن استجاب، ولا تُحسّ تأخيراً. */
   tap(g, f){
+    if (this._lpOn){ this._lpOn = false; return; }       /* رفع الإصبع بعد الضغطة المطوّلة */
+    if (this.multi.size){ this.toggleMulti(g, f); return; }
     if (this._tapT) return;                        /* نقرتان سريعتان لا تفتحان صفحتين */
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (calm || !g || !g.ownerSVGElement){ Doc.tooth(f); return; }
@@ -3315,7 +3373,10 @@ const Chart = {
       const gone = st==='extracted'||st==='missing';
       /* سن واحد، أو كل أسنان الجلسة معاً */
       const on = Array.isArray(sel) ? sel.includes(t.f) : sel===t.f;
-      return `<g onclick="Chart.tap(this,${t.f})" data-x="${t.x.toFixed(1)}" data-y="${t.y.toFixed(1)}">
+      return `<g class="${this.multi.has(t.f) ? 'msel' : ''}" onclick="Chart.tap(this,${t.f})"
+        onpointerdown="Chart.down(event,${t.f})" onpointermove="Chart.mv(event)"
+        onpointerup="Chart.up()" onpointerleave="Chart.up()" onpointercancel="Chart.up()"
+        oncontextmenu="return false" data-x="${t.x.toFixed(1)}" data-y="${t.y.toFixed(1)}">
         <g transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.rot.toFixed(1)})">
           <rect x="${(-t.w/2).toFixed(1)}" y="${(-t.h/2).toFixed(1)}" width="${t.w}" height="${t.h}"
             rx="${(t.w*.3).toFixed(1)}"
@@ -8977,11 +9038,13 @@ const Doc = {
   },
 
   /* نموذج الخطة */
-  planForm(fdi, plan){
+  planForm(fdi, plan, group){
     const n = plan?.sessions || 3;
     return `
       <div class="card">
         <div class="h3">${plan?T('editPlan'):T('startPlan')}</div>
+        ${group ? `<div class="row wrapv mt" style="gap:5px">${group.map(f =>
+          `<span class="pill b mono">${Chart.lbl(f)}</span>`).join('')}</div>` : ''}
         <div class="mt"><label class="lb">${T('planDx')}</label>
           ${PickProc.html('pl-dx', plan?.dx || '', '', { only:['g1'], ph:T('pickDx') })}
         </div>
@@ -9004,7 +9067,7 @@ const Doc = {
           <input id="pl-note" value="${esc(plan?.note||'')}"></div>
         <div class="row mt2" style="gap:9px">
           <button class="btn gh gr" onclick="Nav.back()">${T('cancel')}</button>
-          <button class="btn gr" style="flex:2" onclick="Doc.savePlan(${fdi})">
+          <button class="btn gr" style="flex:2" onclick="${group ? 'Doc.saveGroup()' : `Doc.savePlan(${fdi})`}">
             ${T('savePlan')}</button>
         </div>
       </div>`;
@@ -9013,10 +9076,12 @@ const Doc = {
   /* edit: تعديل خطة قائمة — لا تُختار أي جلسة تلقائياً.
      done: أرقام الجلسات المنفّذة في السلسلة الحالية — تُعرض ✓ ولا تُختار،
      فلا يُسجَّل عمل مكرّر (كان حفظ التعديل يعيد تسجيل «الجلسة ١» بسعرها) */
-  async wirePlan(edit){
+  async wirePlan(edit, group){
     this._plEdit = !!edit;
     this._plDone = new Set();
-    try { this._plDone = new Set((await Ops.doneSessions(S.patient.id, this._plFdi)).nums); } catch(_){}
+    if (!group){
+      try { this._plDone = new Set((await Ops.doneSessions(S.patient.id, this._plFdi)).nums); } catch(_){}
+    }
     SG.attach($('#pl-note'), 'plannote');
     /* ما يُكتب يدوياً في حقل نوع العمل يتعلّم ويُقترح لاحقاً */
     SG.attach($('#pl-proc-q'), 'proctext');
@@ -9095,6 +9160,77 @@ const Doc = {
     toast(synced ? `${T('planSaved')} — ${T('plSynced')} ${synced}` : T('planSaved'), 's');
     Nav.stack.pop();
     this.tooth(fdi);
+  },
+
+  /*──── خطة واحدة لعدة أسنان ────
+    الخطة نفسها (التشخيص، العمل، عدد الجلسات، السعر) تُحفظ لكل سنّ على
+    حدة، فيبقى لكل سنّ ملفه وحسابه وسلسلته كما لو أُنشئت له وحده.
+    السنّ الذي له خطة جارية لم تكتمل لا يُمسّ — يُستثنى ويُذكر. */
+  async groupPlan(teeth){
+    if (!S.patient) return;
+    const pid = S.patient.id;
+    const ok = [], skipped = [];
+    for (const f of teeth){
+      const pl = await Ops.plan(pid, f);
+      if (!pl || !pl.sessions){ ok.push(f); continue; }
+      const d = await Ops.doneSessions(pid, f);
+      const finished = d.fin.length >= pl.sessions && !d.works.some(w => w.vid === S.visit?.id);
+      if (finished && S.visit && S.visit.st === 'open' && S.visit.pid === pid) ok.push(f);
+      else skipped.push(f);
+    }
+    if (!ok.length) return toast(isAr() ? 'كل الأسنان المحددة لها خطة جارية' : 'All selected teeth already have an active plan', 'e');
+    this._grp = ok;
+    UI.sheet(`
+      <div class="shhead">
+        <div class="gr"><div class="h2">${T('startPlan')} — ${ok.length} ${isAr() ? 'أسنان' : 'teeth'}</div>
+          <div class="tiny">${esc(nm(S.patient))}</div></div>
+        <button class="ib" onclick="Nav.back()">✕</button>
+      </div>
+      ${skipped.length ? `<div class="al w"><span>!</span><span>${isAr()
+        ? 'استُثنيت لأن لها خطة جارية: ' : 'Skipped (active plan): '}<b class="mono">${skipped.map(f => Chart.lbl(f)).join(' · ')}</b></span></div>` : ''}`
+      + this.planForm(ok[0], null, ok));
+    this._plFdi = ok[0];
+    await this.wirePlan(false, true);
+  },
+
+  async saveGroup(){
+    if (this._plSaving) return;
+    this._plSaving = true;
+    try { return await this._saveGroup(); } finally { this._plSaving = false; }
+  },
+  async _saveGroup(){
+    const teeth = this._grp || []; if (!teeth.length) return;
+    const pid = S.patient.id;
+    const proc = PickProc.read('pl-proc');
+    if (!proc){ $('#pl-proc-q')?.classList.add('err'); return toast(T('typeProc'), 'e'); }
+    if (proc.startsWith('x:')) await SG.learn('proctext', proc.slice(2));
+    const dx = PickProc.read('pl-dx');
+    if (dx && dx.startsWith('x:')) await SG.learn('proctext', dx.slice(2));
+    const count = Math.max(1, Math.min(20, Math.floor(Number($('#pl-n').value) || 1)));
+    const price = Number($('#pl-price').value) || 0;
+    const note  = ($('#pl-note').value || '').trim();
+    const picked = [...new Set([...document.querySelectorAll('#pl-chips .on')].map(b => Number(b.dataset.n)))]
+      .filter(k => k >= 1 && k <= count);
+
+    for (const f of teeth){
+      /* سنّ اكتملت خطته: يُختم ثم تبدأ سلسلة جديدة (كما في ملف السن) */
+      const old = await Ops.plan(pid, f);
+      if (old && old.sessions) await Ops.endCourse(pid, f);
+      await Ops.savePlan(pid, f, { dx, proc, sessions:count, price, note });
+      if (picked.length && Ops.canRecord(pid)){
+        const c = await Ops.course(pid, f);
+        await DB.put('works', {
+          id:uid(), vid:S.visit.id, pid, proc, dx, fdi:f,
+          course:c, sessionNos:picked, by:S.role, ...Sec.du(),
+          price: price * picked.length, note, at:Date.now(),
+        });
+        const st = P(proc).st;
+        if (st) await Ops.setTooth(pid, f, st, S.visit.id);
+      }
+    }
+    await SG.learn('plannote', note);
+    toast(T('planSaved') + ' — ' + teeth.length + ' ' + (isAr() ? 'أسنان' : 'teeth'), 's');
+    Nav.back();
   },
 
   async editPlan(fdi){
@@ -9362,21 +9498,39 @@ const Doc = {
 
   /*──── المرفقات: أشعة، تحاليل، صور الفك ────*/
   pickFile(){
+    this._pf = null;
     UI.sheet(`<div class="h2">${T('addFile')}</div>
       <div class="mt2"><label class="lb">${T('workType')}</label>
         <div class="segs" id="fk">
           ${['xray','lab','jaw','photo'].map((k,i)=>`
             <button class="${i===0?'on':''}" data-v="${k}" onclick="Sec.pm(this)">${T(k)}</button>`).join('')}
         </div></div>
-      <div class="mt2"><input type="file" id="fi" accept="image/*" capture="environment"></div>
+      <div class="mt2">
+        <div class="row" style="gap:9px">
+          <button type="button" class="btn gr" onclick="document.getElementById('fi-g').click()">🖼 ${LL('من الاستوديو','From gallery')}</button>
+          <button type="button" class="btn gr" onclick="document.getElementById('fi-c').click()">📷 ${LL('تصوير مباشر','Take a photo')}</button>
+        </div>
+        <input type="file" id="fi-g" accept="image/*" class="hide" onchange="Doc.pickedFile(this)">
+        <input type="file" id="fi-c" accept="image/*" capture="environment" class="hide" onchange="Doc.pickedFile(this)">
+        <div id="fi-n" class="tiny mt" style="text-align:center"></div>
+      </div>
       <div class="row mt2" style="gap:9px">
         <button class="btn gh gr" onclick="Nav.back()">${T('cancel')}</button>
         <button class="btn gr" style="flex:2" onclick="Doc.saveFile()">${T('save')}</button>
       </div>`);
   },
 
+  /* الملف المختار (استوديو أو كاميرا) — الأحدث يحلّ محل السابق */
+  _pf:null,
+  pickedFile(inp){
+    const f = inp.files && inp.files[0]; if (!f) return;
+    this._pf = f;
+    const o = inp.id === 'fi-g' ? $('#fi-c') : $('#fi-g'); if (o) o.value = '';
+    const n = $('#fi-n'); if (n) n.textContent = '✓ ' + (f.name || LL('صورة','Photo'));
+  },
+
   async saveFile(){
-    const f = $('#fi').files[0];
+    const f = this._pf;
     if (!f) return toast(T('required'), 'e');
     const kind = $('#fk .on')?.dataset.v || 'photo';
 
@@ -10292,6 +10446,7 @@ const Nav = {
   },
 
   back(){
+    try { Chart.multiClear(); } catch(_){}
     this.stack.pop();
     const top = this.stack[this.stack.length-1];
     if (!top){ UI.close(); App.draw(); Sync.dirty = false; return; }
@@ -13617,6 +13772,7 @@ const App = {
   },
 
   setTab(t){
+    try { Chart.multiClear(); } catch(_){}
     S.tab = t;
     S.patient = null;
     S.chartOpen = false;
@@ -14357,7 +14513,7 @@ const PAGES = [
   'Sec.file','Sec.visit','Sec.newPt','Sec.showMH','Sec.bookInfo','Sec.barcode','Sec.pay','Sec.addWork',
   'Doc.session','Doc.sessionRx','Doc.sessionArc','Doc.sessionInfo','Doc.tooth',
   'Doc.pickFile','Doc.viewFile','Doc.editPlan','Doc.doSession','Doc.statusPicker',
-  'Doc.toothCourse','Doc.sessionCard','Doc.editSession',
+  'Doc.toothCourse','Doc.sessionCard','Doc.editSession','Doc.groupPlan',
   /* Doc.openToothFile موزّع لا صفحة: يقرّر أيّ صفحة تُفتح ثم يسلّمها السجل.
      لو سُجّل كصفحة لأعاد رسم صفحة السن عند «رجوع» فلا تُغلق أبداً. */
   'Rx.view','Rx.sheet','Ph.open','Scan.open',
