@@ -12212,8 +12212,8 @@ const Ph = {
 
 /*═══════════════ مسح الباركود ═══════════════
   طريقتان: قارئ باركود يدوي (يكتب الرمز ثم Enter)، أو الكاميرا.
-  الكاميرا تستخدم BarcodeDetector المدمج في المتصفح — بلا مكتبات
-  خارجية، فيبقى البرنامج ملفاً واحداً يعمل بلا إنترنت.
+  الكاميرا تستخدم BarcodeDetector المدمج في المتصفح إن وُجد، وإلا (سفاري/الآيفون)
+  قارئ Code39 مدمج هنا — بلا مكتبات خارجية، فيبقى البرنامج ملفاً واحداً يعمل بلا إنترنت.
 ═══════════════════════════════════════════════*/
 const Scan = {
   stream:null, timer:null, det:null, facing:'environment',
@@ -12254,15 +12254,20 @@ const Scan = {
   async camera(){
     const slot = $('#cam-slot'); if (!slot) return;
 
-    if (!('BarcodeDetector' in window)) return this.camErr(T('camUnsupported'));
     if (!navigator.mediaDevices?.getUserMedia) return this.camErr(T('camNeedHttps'));
 
-    try {
-      const formats = await BarcodeDetector.getSupportedFormats();
-      const want = ['code_39','code_128','qr_code','ean_13','codabar','itf']
-        .filter(f => formats.includes(f));
-      this.det = new BarcodeDetector({ formats: want.length ? want : formats });
-    } catch { return this.camErr(T('camUnsupported')); }
+    /* BarcodeDetector غير موجود في سفاري/الآيفون وفايرفوكس — نستعمل قارئ Code39
+       المدمج (نفس نوع باركود الزيارة الذي يولّده البرنامج) بدل الفشل */
+    this.det = null;
+    if ('BarcodeDetector' in window){
+      try {
+        const formats = await BarcodeDetector.getSupportedFormats();
+        const want = ['code_39','code_128','qr_code','ean_13','codabar','itf']
+          .filter(f => formats.includes(f));
+        this.det = new BarcodeDetector({ formats: want.length ? want : formats });
+      } catch { this.det = null; }
+    }
+    if (!this.det) this.det = { detect: v => this.c39scan(v) };
 
     slot.innerHTML = `
       <div class="camwrap">
@@ -12292,6 +12297,7 @@ const Scan = {
     }
 
     const v = $('#cam-v'); if (!v) return this.stop();
+    v.muted = true; v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','');
     v.srcObject = this.stream;
     try { await v.play(); } catch {}
     this.loop();
@@ -12320,6 +12326,71 @@ const Scan = {
       this.timer = setTimeout(tick, 220);
     };
     tick();
+  },
+
+  /*──── قارئ Code39 مدمج (احتياطي حين لا يدعم المتصفح BarcodeDetector) ────*/
+  _c39rev:null,
+  c39runs(lum, n){
+    let mn=255, mx=0;
+    for (let i=0;i<n;i++){ const l=lum[i]; if(l<mn)mn=l; if(l>mx)mx=l; }
+    if (mx-mn < 40) return null;                       /* لا يوجد تباين كافٍ */
+    const th=(mn+mx)/2, runs=[]; let cur=lum[0]<th, len=0;
+    for (let i=0;i<n;i++){
+      const d=lum[i]<th;
+      if (d===cur) len++; else { runs.push(len); cur=d; len=1; }
+    }
+    runs.push(len);
+    return { runs, firstDark: lum[0]<th };
+  },
+  c39char(w){                                          /* 9 عروض → حرف أو null */
+    const sorted=[...w].sort((a,b)=>a-b);
+    if (sorted[5] && sorted[6]/sorted[5] < 1.35) return null;   /* لا فرق بين الضيق والعريض */
+    const cut=(sorted[5]+sorted[6])/2;
+    let pat='', wide=0;
+    for (const x of w){ if (x>cut){ pat+='w'; wide++; } else pat+='n'; }
+    if (wide!==3) return null;
+    if (!this._c39rev){
+      this._c39rev={}; for (const k in C39.map) this._c39rev[C39.map[k]]=k;
+    }
+    return this._c39rev[pat] || null;
+  },
+  c39line(runs, firstDark){
+    /* الشرائط (الداكنة) في المواضع الزوجية إن بدأ الصف بلون داكن، وإلا الفردية */
+    for (let s=firstDark?0:1; s+9<=runs.length; s+=2){
+      if (this.c39char(runs.slice(s,s+9)) !== '*') continue;
+      let out='', i=s+10, ok=false;
+      while (i+9<=runs.length){
+        const ch=this.c39char(runs.slice(i,i+9));
+        if (!ch) break;
+        if (ch==='*'){ ok=true; break; }
+        out+=ch; i+=10;
+      }
+      if (ok && out.length>=3) return out;
+    }
+    return null;
+  },
+  c39scan(v){
+    const W=v.videoWidth, H=v.videoHeight;
+    if (!W || !H) return [];
+    const cw=Math.min(W,960), ch=Math.round(H*cw/W);
+    const cv=this._cv || (this._cv=document.createElement('canvas'));
+    cv.width=cw; cv.height=ch;
+    const g=cv.getContext('2d',{willReadFrequently:true});
+    g.drawImage(v,0,0,cw,ch);
+    const hits={};
+    for (let f=0.3; f<=0.7; f+=0.04){                  /* صفوف متعددة حول منتصف الصورة */
+      const y=Math.round(ch*f);
+      const px=g.getImageData(0,y,cw,1).data, lum=new Uint8Array(cw);
+      for (let x=0;x<cw;x++) lum[x]=(px[x*4]*77+px[x*4+1]*150+px[x*4+2]*29)>>8;
+      for (const dir of [1,-1]){                       /* الباركود قد يكون مقلوباً */
+        const L=dir===1?lum:lum.slice().reverse();
+        const r=this.c39runs(L,cw); if(!r) continue;
+        const t=this.c39line(r.runs,r.firstDark);
+        if (t) hits[t]=(hits[t]||0)+1;
+      }
+    }
+    /* نقبل الرمز عند قراءته من صفّين على الأقل لتفادي القراءات الخاطئة */
+    return Object.keys(hits).filter(k=>hits[k]>=2).map(rawValue=>({rawValue}));
   },
 
   flip(){
