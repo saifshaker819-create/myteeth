@@ -416,6 +416,10 @@ html[dir=ltr] .sbar input{background-position:left 15px center}
       position:relative;transition:background-color .15s,color .15s}
 .navb:hover{background:rgba(255,255,255,.06);color:#fff}
 .navb svg{width:20px;height:20px;flex-shrink:0;opacity:.9}
+a.navb{text-decoration:none}
+.navb.sup{margin-top:6px;border-top:1px solid rgba(255,255,255,.08);border-radius:0 0 12px 12px;padding-top:2px}
+.navb.sup svg{color:#25D366;opacity:1}
+.lnk.sup{display:inline-flex;align-items:center;gap:6px;color:#128C7E;text-decoration:none;font-weight:600}
 .navb.on{color:var(--ink);font-weight:600;background:var(--bg);
   box-shadow:0 8px 20px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.6)}
 html[data-theme=dark] .navb.on{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -1211,7 +1215,9 @@ html{touch-action:manipulation}
   left:calc(var(--x) * var(--s) / var(--n));top:calc(var(--y) * var(--s) / var(--n));
   background-image:var(--img);background-size:var(--s) var(--s);
   background-position:calc(var(--x) * var(--s) / var(--n) * -1) calc(var(--y) * var(--s) / var(--n) * -1);
-  animation:spShard 1.8s cubic-bezier(.22,.9,.28,1) infinite backwards;animation-delay:var(--d);will-change:transform,opacity}
+  }
+#splash .sp-logo{animation:spBreath 1.6s ease-in-out infinite}
+@keyframes spBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 #splash .sp-logo i.c0{border-top-left-radius:26px} #splash .sp-logo i.c1{border-top-right-radius:26px}
 #splash .sp-logo i.c2{border-bottom-left-radius:26px} #splash .sp-logo i.c3{border-bottom-right-radius:26px}
 @keyframes spShard{
@@ -1221,7 +1227,7 @@ html{touch-action:manipulation}
   100%{transform:translate(calc(var(--dx) * -.7),calc(var(--dy) * -.7)) rotate(calc(var(--r) * -1)) scale(.45);opacity:0}}
 @keyframes spGlow{0%,100%{opacity:.18;transform:scale(.9)}50%{opacity:.55;transform:scale(1.08)}}
 /* انتهى التحميل: تلتئم القطع وتثبت ويتوهّج الشعار */
-#splash.ok .sp-logo i{animation:spSettle .38s cubic-bezier(.2,.9,.3,1) both}
+#splash.ok .sp-logo{animation:spSettle .38s cubic-bezier(.2,.9,.3,1) both}
 #splash.ok .sp-logo::before{animation:none;opacity:.6;transform:scale(1.12);transition:all .35s}
 @keyframes spSettle{from{transform:scale(.82);opacity:.4}to{transform:none;opacity:1}}
 #splash .sp-name{color:#E8FFFB;font-size:22px;font-weight:600;letter-spacing:.01em;text-shadow:0 0 18px rgba(64,230,205,.45)}
@@ -1231,7 +1237,7 @@ html{touch-action:manipulation}
 @keyframes spBar{from{transform:translateX(-120%)}to{transform:translateX(300%)}}
 html[dir=rtl] #splash .sp-bar i{animation-name:spBarR}
 @keyframes spBarR{from{transform:translateX(120%)}to{transform:translateX(-300%)}}
-@media (prefers-reduced-motion:reduce){ #splash .sp-logo i{animation:none!important} #splash .sp-bar i{animation:none!important} }
+@media (prefers-reduced-motion:reduce){ #splash .sp-logo{animation:none!important} #splash .sp-bar i{animation:none!important} }
 
 /*──────── لمسة نيون: خط متحرك حول خانة البحث، وحواف متوهّجة للبطاقات ────────*/
 @property --nA{syntax:'<angle>';inherits:false;initial-value:0deg}
@@ -1408,6 +1414,7 @@ window.DF_LOGO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCA
       <div id="cl-err" class="al r mt hide"></div>
       <button class="btn gh w mt2 xs" id="cl-reg"></button>
       <div class="ctr mt"><button class="lnk" id="cl-forgot"></button></div>
+      <div class="ctr mt"><a class="lnk sup" id="cl-sup" target="_blank" rel="noopener"></a></div>
     </div>
 
 
@@ -5873,6 +5880,7 @@ const Login = {
     $('#cl-go').textContent     = T('cloudLogin');
     $('#cl-reg').textContent    = T('newClinic');
     $('#cl-forgot').textContent = T('forgot');
+    const sp = $('#cl-sup'); if (sp){ sp.href = Support.url(); sp.innerHTML = Support.icon + (isAr() ? 'الدعم الفني — واتساب' : 'Support — WhatsApp'); }
 
     const w = $('#cl-warn');
     if (!Cloud.ready()){
@@ -11004,7 +11012,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.02.2';
+const APP_VER = '2026.12.02.3';
 const Updater = {
   shown:false, later:0,
   async check(){
@@ -14443,6 +14451,19 @@ const Notify = {
   open(){ if (this.sees()) App.setTab('book'); },
 };
 
+/*═══════════════ الدعم الفني ═══════════════
+  محادثة واتساب مباشرة مع المطوّر (07828277093 ← بالصيغة الدولية للعراق) */
+const Support = {
+  PHONE:'9647828277093',
+  url(){
+    const msg = (isAr() ? 'مرحباً، أحتاج مساعدة في برنامج DentBreez' : 'Hello, I need help with DentBreez')
+      + (S.clinicName ? ' — ' + S.clinicName : '');
+    return 'https://wa.me/' + this.PHONE + '?text=' + encodeURIComponent(msg);
+  },
+  path:'<path fill="currentColor" d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/>',
+  get icon(){ return '<svg width="18" height="18" viewBox="0 0 24 24" style="color:#25D366">' + this.path + '</svg>'; },
+};
+
 /*═══════════════ الهيكل والتنقّل ═══════════════*/
 const TABS = {
   doctor:    [['today','t_today'],['book','t_book'],['files','t_files'],['appts','t_appts'],
@@ -14528,7 +14549,11 @@ const App = {
         <svg viewBox="0 0 24 24">${IC[k]}</svg>
         <span class="gr">${T(l)}</span>
         <span class="cnt hide" id="bdg-${k}"></span>
-      </button>`).join('');
+      </button>`).join('') + (S.role === 'patient' ? '' : `
+      <a class="navb sup" href="${Support.url()}" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24">${Support.path}</svg>
+        <span class="gr">${isAr() ? 'الدعم الفني' : 'Support'}</span>
+      </a>`);
     this.badges();
     Notify.paint();
 
@@ -15105,7 +15130,7 @@ const Install = {
       display: 'standalone',
       display_override: ['standalone','minimal-ui'],
       orientation: 'any',
-      background_color: '#E8EFF1',
+      background_color: '#0C1A1E',
       theme_color: APP.green,
       dir: 'rtl', lang: 'ar',
       icons: [
