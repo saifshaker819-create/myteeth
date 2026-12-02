@@ -11004,7 +11004,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.01.1';
+const APP_VER = '2026.12.02.2';
 const Updater = {
   shown:false, later:0,
   async check(){
@@ -11014,7 +11014,8 @@ const Updater = {
       const r = await fetch(dir + 'version.json?t=' + Date.now(), { cache:'no-store' });
       if (!r.ok) return;
       const j = await r.json();
-      if (j && j.v && String(j.v) !== APP_VER) this.show(String(j.v));
+      /* يظهر الشريط فقط إن كان المنشور أحدث من هذه النسخة (التاريخ يُقارن نصّياً) */
+      if (j && j.v && String(j.v) > APP_VER) this.show(String(j.v));
     } catch(_){}
   },
   show(v){
