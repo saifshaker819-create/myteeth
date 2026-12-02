@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Dent Flow — إشعارات الدفع (Web Push)
+   DentBreez — إشعارات الدفع (Web Push)
 
    تصل الإشعارات إلى الهاتف أو الحاسبة حتى والبرنامج مغلق تماماً.
    السيرفر يراقب أحداثاً في Firestore ويرسل إشعاراً لأصحابها:
@@ -63,7 +63,7 @@ async function sendTo(uids, msg) {
   if (!uids.length) return 0;
   await vapid();
   const body = JSON.stringify({
-    title: String(msg.title || 'Dent Flow').slice(0, 120),
+    title: String(msg.title || 'DentBreez').slice(0, 120),
     body: String(msg.body || '').slice(0, 400),
     tag: msg.tag || undefined,
     url: msg.url || './',

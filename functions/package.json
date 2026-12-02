@@ -1,7 +1,7 @@
 {
-  "name": "dentflow-functions",
+  "name": "dentbreez-functions",
   "private": true,
-  "description": "Dent Flow — إشعارات الدفع (Web Push) من سيرفر Firebase",
+  "description": "DentBreez — إشعارات الدفع (Web Push) من سيرفر Firebase",
   "main": "index.js",
   "engines": { "node": "22" },
   "dependencies": {

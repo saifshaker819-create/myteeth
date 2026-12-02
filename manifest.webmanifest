@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Dent Flow",
-  "short_name": "Dent Flow",
-  "description": "Dent Flow — نظام إدارة عيادات الأسنان",
+  "name": "DentBreez",
+  "short_name": "DentBreez",
+  "description": "DentBreez — نظام إدارة عيادات الأسنان",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   Dent Flow — عامل الخدمة
+   DentBreez — عامل الخدمة
 
    وجوده شرط عند متصفحات سطح المكتب لعرض زر «تثبيت» مباشر.
    بدونه لا يُطلق المتصفح حدث التثبيت، فلا يبقى للبرنامج إلا أن
@@ -33,7 +33,7 @@ self.addEventListener('push', e => {
   catch (_) { m = { body: e.data ? e.data.text() : '' }; }
   const base = self.registration.scope;
   const url = new URL(m.url || './', base).href;
-  e.waitUntil(self.registration.showNotification(m.title || 'Dent Flow', {
+  e.waitUntil(self.registration.showNotification(m.title || 'DentBreez', {
     body: m.body || '',
     tag: m.tag || undefined,
     renotify: !!m.tag,
