@@ -8085,8 +8085,11 @@ const Sec = {
               <div class="gr"><div style="font-weight:700" class="ell">${esc(pName(w.proc))}</div>
                 ${sesLbl(w) ? `<div class="tiny">${esc(sesLbl(w))}</div>` : ''}</div>
               <span class="mono" style="font-weight:800">${N(w.price)}</span>
+              ${Perm.editWork() ? `<button class="btn xs gh" title="${LL('تعديل','Edit')}"
+                onclick="event.stopPropagation();Doc.editSession('${pid}',${Number(w.fdi)||0},'${w.id}')">✎</button>` : ''}
             </div>`).join('')}</div>`
             : `<div class="tiny mt">${T('noToothWork')}</div>`}
+          ${Perm.editWork() ? `<button class="btn xs gh mt" onclick="event.stopPropagation();Sec.addWork('${v.id}')">＋ ${T('addWork')}</button>` : ''}
           ${vr.length ? `<div class="vc-rx">℞ ${vr.flatMap(r => r.items || []).map(i => esc(i.drug)).join(' · ')}</div>` : ''}
           ${v.done ? `<div class="vc-note ell">✎ ${esc(v.done)}</div>` : ''}
           <div class="vc-sum">
@@ -8343,6 +8346,7 @@ const Sec = {
             ${Perm.editWork()?`<td><button class="btn xs gh" title="${LL('تعديل','Edit')}"
               onclick="Doc.editSession('${v.pid}',${Number(w.fdi)||0},'${w.id}')">✎</button></td>`:''}</tr>`).join('')}</tbody></table>`
           :`<div class="emp mt">—</div>`}
+        ${Perm.editWork()?`<button class="btn sm gh w mt" onclick="Sec.addWork('${vid}')">＋ ${T('addWork')}</button>`:''}
         <div class="g3 mt2">
           <div class="ctr"><div class="tiny">${T('total')}</div>
             <div class="mono h3">${N(tt.total)}</div></div>
@@ -8419,7 +8423,10 @@ const Sec = {
                 course: fdi ? await Ops.course(v.pid, fdi) : null,
                 by: S.role,   /* الطبيب يعرف من سجّل العمل */
                 ...Sec.du(),
-                price:Number($('#w-a').value)||0, note:$('#w-n').value.trim(), at:Date.now() };
+                price:Number(enDigits($('#w-a').value))||0, note:$('#w-n').value.trim(),
+                /* عمل يُضاف لزيارة سابقة مكتملة يُؤرَّخ بيومها لا باليوم */
+                at: (v.st === 'open' || !v.date) ? Date.now()
+                    : (([Y,M,D]) => new Date(Y, M-1, D, 12).getTime())(String(v.date).split('-').map(Number)) };
     await DB.put('works', w);
     await SG.learn('worknote', w.note);
     const st = P(proc).st;
@@ -11014,7 +11021,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.05.1';
+const APP_VER = '2026.12.05.2';
 const Updater = {
   shown:false, later:0,
   async check(){
