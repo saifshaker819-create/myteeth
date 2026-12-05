@@ -8333,13 +8333,15 @@ const Sec = {
         <div class="lbl">${T('whatDone')}</div>
         ${tt.works.length?`<table class="tbl mt">
           <thead><tr><th>${T('workSite')}</th><th>${T('workType')}</th>
-            <th>${T('amountDue')}</th><th>${T('notes')}</th></tr></thead>
+            <th>${T('amountDue')}</th><th>${T('notes')}</th>${Perm.editWork()?'<th></th>':''}</tr></thead>
           <tbody>${tt.works.map(w=>`<tr>
             <td class="mono" style="color:${P(w.proc).col};font-weight:700">${w.fdi?Chart.lbl(w.fdi):'—'}</td>
             <td>${esc(pName(w.proc))}${w.by==='secretary'
               ? ` <span class="pill n" style="font-size:9.5px;padding:2px 6px">${T('bySecretary')}</span>`
               : ''}</td><td class="mono">${N(w.price)}</td>
-            <td class="tiny">${esc(w.note||'—')}</td></tr>`).join('')}</tbody></table>`
+            <td class="tiny">${esc(w.note||'—')}</td>
+            ${Perm.editWork()?`<td><button class="btn xs gh" title="${LL('تعديل','Edit')}"
+              onclick="Doc.editSession('${v.pid}',${Number(w.fdi)||0},'${w.id}')">✎</button></td>`:''}</tr>`).join('')}</tbody></table>`
           :`<div class="emp mt">—</div>`}
         <div class="g3 mt2">
           <div class="ctr"><div class="tiny">${T('total')}</div>
@@ -9254,7 +9256,7 @@ const Doc = {
           line-height:1.7">${esc(visit.done)}</div>`
         :`<div class="emp mt">${T('noDoctorNote')}</div>`)}
 
-      ${Perm.addWork()?`<button class="btn w mt2"
+      ${Perm.editWork()?`<button class="btn w mt2"
         onclick="Doc.editSession('${pid}',${fdi||0},'${w.id}')">✎ ${LL('تعديل','Edit')}</button>`:''}
       ${visit?`<button class="btn w gh mt2"
         onclick="Nav.session('${visit.id}')">${T('openSession')}</button>`:''}
@@ -11012,7 +11014,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.02.3';
+const APP_VER = '2026.12.05.1';
 const Updater = {
   shown:false, later:0,
   async check(){
@@ -11060,6 +11062,9 @@ const Perm = {
   /* كتابة العلاج للطبيب وحده — حتى لو فُتح المخطط للسكرتير */
   writeRx(){ return S.role==='doctor'; },
   money(){ return S.role==='doctor' || S.role==='secretary' || S.role==='owner'; },
+  /* تعديل جلسة مسجّلة (نوع العمل، المبلغ، التاريخ، الملاحظة، الدفعات):
+     الطبيب والسكرتير معاً — حتى لو لم يُفتح المخطط للسكرتير */
+  editWork(){ return S.role==='doctor' || S.role==='secretary'; },
   /* إدارة هوية العيادة وطاقمها: المستثمر، أو الطبيب في عيادة قديمة بلا مستثمر */
   manage(){ return !!(Cloud.me && Cloud.me.can_manage); },
 };
