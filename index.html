@@ -811,6 +811,25 @@ a.pf-chip:hover{background:rgba(255,255,255,.16)}
 .vc-date .d{font-family:var(--fd);font-weight:700;font-size:26px;line-height:1.05}
 .vc-date .m{font-size:11px;font-weight:600;margin-top:3px}
 .vc-date .y{font-size:10px;opacity:.75;font-family:var(--fm)}
+.vc{position:relative}
+/* جلسة واحدة لأكثر من سن (تحديد بالضغط المطوّل): مربع + أعلى يسار البطاقة */
+.vc-multi{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  font-family:var(--fd);font-weight:800;font-size:19px;line-height:1;color:#fff;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--gold) 80%,#fff),var(--gold) 60%,color-mix(in srgb,var(--gold) 80%,#000));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px var(--gold);border:1px solid color-mix(in srgb,var(--gold) 70%,#000)}
+.vc-multi b{position:absolute;bottom:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;
+  font-size:10px;font-weight:800;display:grid;place-items:center;background:var(--surface);color:var(--gold);border:1px solid var(--gold)}
+.vc.has-multi .gr > .row:first-child{padding-left:34px}
+html[dir=ltr] .vc-multi{left:auto;right:10px}
+html[dir=ltr] .vc.has-multi .gr > .row:first-child{padding-left:0;padding-right:34px}
+.vc-teeth{display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.vc-teeth span{font-family:var(--fm);font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;
+  background:color-mix(in srgb,var(--gold) 14%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 40%,transparent)}
+/* معاينة الدفعة: ما يبقى بعدها */
+.pay-prev{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-top:10px;padding:9px 12px;border-radius:12px;
+  background:var(--surface2);border:1px dashed var(--line2);font-size:13px;font-weight:600}
+.pay-prev b{font-size:17px}
+.swap-btn{justify-content:center}
 .vc-row{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px dashed var(--line2)}
 .vc-row:last-child{border-bottom:none}
 .tbadge{min-width:42px;height:30px;padding:0 8px;border-radius:9px;display:grid;place-items:center;
@@ -2512,6 +2531,18 @@ Object.assign(D.ar, {
  stSessTotal:'مجموع الجلسة', stLeft:'المتبقي', stPerSess:'سعر الجلسة', stOpen:'فتح', stNoPlan:'بلا خطة',
  paySplit:'توزيع على الأسنان', paySplitHint:'يُوزَّع المبلغ على الأسنان بحسب المتبقي على كل سن، وما زاد يُسجَّل دفعة عامة',
  payLeft:'متبقٍ', paySplitDone:'وُزّعت الدفعة — عدد الأسنان:',
+ badNum:'رقم غير صالح', disc:'خصم', discAmt:'خصم للمراجع (دينار عراقي)', discHint:'يُنقَص من المتبقي على المراجع ولا يُحسب مبلغاً مقبوضاً',
+ discOver:'الخصم أكبر من المتبقي على السن', payNeedOne:'اكتب المبلغ المستلم أو الخصم', discTotal:'الخصومات',
+ editPay:'تعديل الدفعة', delPay:'حذف الدفعة', payEdited:'عُدّلت الدفعة', payDeleted:'حُذفت الدفعة',
+ payAfter:'المتبقي بعد هذه الدفعة', amtRecv:'المبلغ المستلم',
+ planTotal:'المبلغ الإجمالي للجلسات', planTotalHint:'المبلغ الكامل لكل جلسات الخطة — يُسجَّل على المراجع من أول جلسة وتُنقصه الدفعات',
+ planTotalLocked:'هذه الجلسة ضمن خطة بمبلغ إجمالي — يُعدَّل المبلغ من «تعديل الخطة»', planChargeIn:'محسوب ضمن مبلغ الخطة',
+ multiTeeth:'جلسة لأكثر من سن', swapTooth:'تعديل السن', swapTitle:'تبديل السن',
+ swapStep1:'اضغط مطوّلاً على السن المعمول (المحدَّد) ثم اضغط «تبديل السن»',
+ swapStep2:'اختر الآن السن الصحيح من المخطط', swapBtn:'تبديل السن', swapNotThis:'اضغط مطوّلاً على السن المعمول نفسه',
+ swapBusy:'السن المختار عليه ملف جارٍ — اختر سناً آخر', swapSame:'هذا هو السن نفسه — اختر سناً آخر',
+ swapQ:'نقل ملف السن كاملاً (الخطة والجلسات والدفعات والحالة) إلى السن', swapDone:'نُقل ملف السن إلى',
+ swapLinked:'السن المختار ضمن خطة مشتركة أخرى — اختر سناً آخر', swapInGroup:'السن المختار موجود في هذه الجلسة أصلاً',
 });
 Object.assign(D.en, {
  secVis:'Doctors’ patient visibility',
@@ -2528,6 +2559,18 @@ Object.assign(D.en, {
  stSessTotal:'Session total', stLeft:'Remaining', stPerSess:'Per session', stOpen:'Open', stNoPlan:'No plan',
  paySplit:'Split across teeth', paySplitHint:'The amount is split across the teeth by what each still owes; any extra is saved as a general payment',
  payLeft:'left', paySplitDone:'Payment split — teeth:',
+ badNum:'Invalid number', disc:'Discount', discAmt:'Discount for the patient (IQD)', discHint:'Reduces what the patient owes; not counted as money received',
+ discOver:'The discount is more than what this tooth still owes', payNeedOne:'Enter the amount received or a discount', discTotal:'Discounts',
+ editPay:'Edit payment', delPay:'Delete payment', payEdited:'Payment updated', payDeleted:'Payment deleted',
+ payAfter:'Left after this payment', amtRecv:'Amount received',
+ planTotal:'Total for all sessions', planTotalHint:'The full amount for every session of the plan — charged from the first session and reduced by payments',
+ planTotalLocked:'This session belongs to a plan with a total amount — change the amount from “Edit plan”', planChargeIn:'Included in the plan amount',
+ multiTeeth:'Session for more than one tooth', swapTooth:'Change tooth', swapTitle:'Change tooth',
+ swapStep1:'Long-press the treated (highlighted) tooth, then tap “Change tooth”',
+ swapStep2:'Now pick the correct tooth on the chart', swapBtn:'Change tooth', swapNotThis:'Long-press the treated tooth itself',
+ swapBusy:'That tooth has an active file — pick another tooth', swapSame:'That is the same tooth — pick another',
+ swapQ:'Move the whole tooth file (plan, sessions, payments and status) to tooth', swapDone:'Tooth file moved to',
+ swapLinked:'That tooth belongs to another shared plan — pick another', swapInGroup:'That tooth is already in this session',
 });
 
 let LG = localStorage.getItem('d_lang') || 'ar';
@@ -3045,6 +3088,27 @@ const $$ = s => [...document.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,9);
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const N   = n => Number(n||0).toLocaleString('en-US');
+/* الدفعة: amt نقدٌ مستلم، disc خصمٌ بالدينار للمراجع. كلاهما يُنقص المتبقي،
+   أما الإيراد (المقبوض) فهو amt وحده — الخصم لا يدخل الصندوق. */
+const payAmt  = x => Math.max(0, Number(x?.amt  || 0));
+const payDisc = x => Math.max(0, Number(x?.disc || 0));
+const payCred = x => payAmt(x) + payDisc(x);
+const sumOf   = (a, f) => (a || []).reduce((s, x) => s + f(x), 0);
+/* صفّ دفعة واحد لكل الشاشات: المبلغ، شارة الخصم إن وُجد، والقلم للتعديل */
+const payRow = (x, o = {}) => {
+  const d = payDisc(x);
+  const canEd = typeof Perm !== 'undefined' && Perm.editWork() && x.id;
+  return `<div class="it" style="cursor:default;padding:9px 11px">
+    <div class="av g" style="width:30px;height:30px;font-size:13px">₪</div>
+    <div class="gr"><div class="mono" style="font-weight:700">${N(payAmt(x))}${d
+        ? ` <span class="pill w" style="font-size:10.5px;padding:2px 7px;vertical-align:middle">🏷 ${T('disc')} ${N(d)}</span>` : ''}</div>
+      <div class="tiny">${fmtD(x.at)}${o.time ? ' ' + fmtT(x.at) : ''} · ${T(x.method || 'cash')}${
+        o.tooth && x.fdi ? ` · ${T('tooth')} ${Chart.lbl(x.fdi)}` : ''}${o.extra ? o.extra(x) : ''}${
+        x.note ? ' · ' + esc(x.note) : ''}</div></div>
+    ${canEd ? `<button class="btn xs gh" title="${T('editPay')}"
+      onclick="event.stopPropagation();Sec.editPay('${x.id}')">✎</button>` : ''}
+  </div>`;
+};
 
 /* الأرقام العربية (٠–٩) والفارسية (۰–۹) تُحوَّل إلى لاتينية لحظة الكتابة في
    حقول الأرقام والهاتف. لوحة المفاتيح العربية على الهاتف تكتبها، وNumber('٢٥٠٠٠')
@@ -3053,6 +3117,14 @@ const N   = n => Number(n||0).toLocaleString('en-US');
 const enDigits = v => String(v ?? '')
   .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
   .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+/* مبلغ مكتوب بيد المستخدم → عدد صحيح بالدينار. يقبل الأرقام العربية
+   وفواصل الآلاف (50,000 أو ٥٠٬٠٠٠). الفارغ = ٠، وغير الصالح = NaN. */
+const numIn = v => {
+  const t = enDigits(v).replace(/[,\u060C\u066C\s]/g, '').replace(/\u066B/g, '.');
+  if (!t) return 0;
+  const n = Number(t);
+  return Number.isFinite(n) ? Math.round(n) : NaN;
+};
 document.addEventListener('input', e => {
   const t = e.target;
   if (!t || t.tagName !== 'INPUT') return;
@@ -3387,8 +3459,66 @@ const Chart = {
     يظهر شريط «عمل خطة» تحته: خطة واحدة تُطبَّق على كل الأسنان المحددة. */
   multi:new Set(), _lpT:null, _lpOn:false, _lpXY:null,
   canMulti(){ return !!(S.patient && typeof Perm !== 'undefined' && Perm.addWork()); },
+
+  /*──── وضع «تعديل السن» ────
+    يعمل فقط والصفحة #swap-sheet مفتوحة: ضغطة مطوّلة على السن المعمول تُظهر
+    زر «تبديل السن»، ثم نقرة على السن الصحيح تنقل الملف إليه بعد التأكيد. */
+  swap:null,
+  swapOn(){
+    if (this.swap && document.getElementById('swap-sheet')) return true;
+    if (this.swap){ this.swap = null; document.getElementById('swapbar')?.remove(); }
+    return false;
+  },
+  swapBar(){
+    const sw = this.swap; let b = document.getElementById('swapbar');
+    if (!sw || !sw.from){ b?.remove(); return; }
+    if (!b){ b = el('<div id="swapbar" class="mbar"></div>'); document.body.appendChild(b); }
+    b.innerHTML = sw.picked
+      ? `<span class="mb-n">🦷 <span class="mono">${this.lbl(sw.from)}</span> → ${T('swapStep2')}</span>
+         <button class="btn sm gh" onclick="Chart.swapReset()">${T('cancel')}</button>`
+      : `<span class="mb-n">🦷 <span class="mono">${this.lbl(sw.from)}</span></span>
+         <button class="btn sm" onclick="Chart.swapPick()">⇄ ${T('swapBtn')}</button>
+         <button class="btn sm gh" onclick="Chart.swapReset()">${T('cancel')}</button>`;
+    const st = document.getElementById('swap-step');
+    if (st) st.lastElementChild.textContent = sw.picked ? T('swapStep2') : T('swapStep1');
+    if (st) st.firstElementChild.textContent = sw.picked ? '2' : '1';
+  },
+  swapPick(){ if (!this.swapOn() || !this.swap.from) return; this.swap.picked = true; this.swapBar(); },
+  swapReset(){
+    if (!this.swap) return;
+    this.swap.from = null; this.swap.picked = false;
+    document.querySelectorAll('#swap-sheet svg.chart g.msel').forEach(g => g.classList.remove('msel'));
+    this.swapBar();
+    const st = document.getElementById('swap-step');
+    if (st){ st.firstElementChild.textContent = '1'; st.lastElementChild.textContent = T('swapStep1'); }
+  },
+  swapHold(g, f){
+    const sw = this.swap;
+    if (!sw.group.includes(Number(f))) return toast(T('swapNotThis'), 'w');
+    document.querySelectorAll('#swap-sheet svg.chart g.msel').forEach(x => x.classList.remove('msel'));
+    g?.classList.add('msel');
+    sw.from = Number(f); sw.picked = false;
+    this.swapBar();
+  },
+  swapTap(f){
+    const sw = this.swap;
+    if (!sw.picked) return toast(T('swapStep1'), 'w');
+    if (Number(f) === sw.from) return toast(T('swapSame'), 'w');
+    Doc.swapConfirm(Number(f));
+  },
+
   down(e, f){
     this._lpOn = false; clearTimeout(this._lpT); this._lpT = null;
+    if (this.swapOn()){
+      this._lpXY = [e.clientX, e.clientY];
+      const g = e.currentTarget;
+      this._lpT = setTimeout(() => {
+        this._lpT = null; this._lpOn = true;
+        if (navigator.vibrate) try { navigator.vibrate(18); } catch(_){}
+        this.swapHold(g, f);
+      }, 450);
+      return;
+    }
     if (!this.canMulti()) return;
     this._lpXY = [e.clientX, e.clientY];
     const g = e.currentTarget;
@@ -3434,6 +3564,7 @@ const Chart = {
   tap(g, f){
     if (Date.now() - this._dragEnd < 350) return;      /* انتهى للتو سحبٌ لتحريك المخطط */
     if (this._lpOn){ this._lpOn = false; return; }       /* رفع الإصبع بعد الضغطة المطوّلة */
+    if (this.swapOn()){ this.swapTap(f); return; }        /* وضع تعديل السن لا يفتح صفحة السن */
     if (this.multi.size){ this.toggleMulti(g, f); return; }
     if (this._tapT) return;                        /* نقرتان سريعتان لا تفتحان صفحتين */
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -6783,16 +6914,17 @@ const Ops = {
   async visitTotals(vid){
     const w = (await DB.by('works','vid',vid)).sort((a,b)=>(b.at||0)-(a.at||0));
     const p = (await DB.allRO('payments')).filter(x=>x.vid===vid);
-    return { total:w.reduce((s,x)=>s+Number(x.price||0),0),
-             paid: p.reduce((s,x)=>s+Number(x.amt||0),0), works:w };
+    const total = w.reduce((s,x)=>s+Number(x.price||0),0);
+    const paid = sumOf(p, payAmt), disc = sumOf(p, payDisc);
+    return { total, paid, disc, due: total - paid - disc, works:w };
   },
 
   async patientTotals(pid){
     const w = (await DB.by('works','pid',pid));
     const p = (await DB.by('payments','pid',pid));
     const total = w.reduce((s,x)=>s+Number(x.price||0),0);
-    const paid  = p.reduce((s,x)=>s+Number(x.amt||0),0);
-    return { total, paid, due: total-paid };
+    const paid  = sumOf(p, payAmt), disc = sumOf(p, payDisc);
+    return { total, paid, disc, due: total - paid - disc };
   },
 
   async toothMap(pid){
@@ -6816,7 +6948,7 @@ const Ops = {
     const works = (await DB.by('works','pid',pid)).filter(w => Number(w.fdi) === Number(fdi));
     const pays  = (await DB.by('payments','pid',pid)).filter(x => Number(x.fdi) === Number(fdi));
     const dueOf = c => works.filter(w => (w.course||1) === c).reduce((a,w)=>a+Number(w.price||0),0)
-                     - pays.filter(x => (x.course||1) === c).reduce((a,x)=>a+Number(x.amt||0),0);
+                     - sumOf(pays.filter(x => (x.course||1) === c), payCred);
     if (works.some(w => (w.course||1) === cur) || dueOf(cur) > 0) return cur;
     for (let c = cur - 1; c >= 1; c--) if (dueOf(c) > 0) return c;
     return cur;
@@ -6830,8 +6962,8 @@ const Ops = {
     const pays = (await DB.by('payments','pid',pid))
       .filter(x => Number(x.fdi) === Number(fdi) && (x.course || 1) === cur);
     const total = works.reduce((a,x)=>a+Number(x.price||0),0);
-    const paid  = pays.reduce((a,x)=>a+Number(x.amt||0),0);
-    return { course:cur, works, pays, total, paid, due: total-paid };
+    const paid  = sumOf(pays, payAmt), disc = sumOf(pays, payDisc);
+    return { course:cur, works, pays, total, paid, disc, due: total - paid - disc };
   },
 
   /* دفتر المراجع: كل سن ← سلاسله ← جلساته ← مبلغ كل جلسة ومجموع السن.
@@ -6868,8 +7000,8 @@ const Ops = {
       const sess = (c.sessions[vid] ||= {
         vid, date: vMap[vid]?.date || null, no: vMap[vid]?.no || null,
         works:[], total:0, paid:0 });
-      sess.paid += Number(x.amt||0);
-      c.paid += Number(x.amt||0);
+      sess.paid += payAmt(x); sess.disc = (sess.disc || 0) + payDisc(x);
+      c.paid += payAmt(x); c.disc = (c.disc || 0) + payDisc(x);
     }
 
     /* دفعات غير منسوبة لسن — تُعرض على حدة حتى لا تختفي */
@@ -6897,6 +7029,7 @@ const Ops = {
       loose,
       loosePaid: loose.reduce((a,x)=>a+Number(x.amt||0),0),
       allPaid: pays.reduce((a,x)=>a+Number(x.amt||0),0),
+      allDisc: sumOf(pays, payDisc),
       visitCount: visits.length,
       toothCount: out.length,
     };
@@ -6957,7 +7090,9 @@ const Ops = {
     const c = r.course || 1;
     const same = (a, b) => String(a || '') === String(b || '');
     const procCh = !same(old.proc, nw.proc), dxCh = !same(old.dx, nw.dx), noteCh = !same(old.note, nw.note);
-    const op = Number(old.price || 0), np = Number(nw.price || 0), priceCh = op !== np;
+    const op = Number(old.price || 0), np = Number(nw.price || 0);
+    /* خطة بمبلغ إجمالي: الأسعار يضبطها applyPlanTotal لا الضرب بعدد الجلسات */
+    const priceCh = !this.isTotalPlan(old) && !this.isTotalPlan(nw) && op !== np;
     if (!procCh && !dxCh && !noteCh && !priceCh) return 0;
     const ws = (await DB.by('works', 'pid', pid)).filter(w => Number(w.fdi) === Number(fdi)
       && (w.course || 1) === c && (w.sessionNos || []).length);
@@ -6987,6 +7122,140 @@ const Ops = {
     return n;
   },
 
+  /*──── خطة بمبلغ إجمالي ────
+    الخطة الجديدة تحمل total (مبلغ كل الجلسات) و pm:'total'. المبلغ كاملاً
+    يُسجَّل على المراجع مع أول جلسة مسجّلة من الخطة، وبقية جلساتها بصفر —
+    فمجموع جلسات الخطة = total بالضبط دائماً، والدفعات تُنقص منه.
+    الخطط القديمة (سعر للجلسة) تبقى تعمل كما كانت حتى تُعدَّل. */
+  isTotalPlan(plan){ return !!plan && plan.pm === 'total'; },
+  planTotal(plan){
+    if (!plan) return 0;
+    return this.isTotalPlan(plan) ? Number(plan.total || 0)
+                                  : Number(plan.price || 0) * Number(plan.sessions || 0);
+  },
+  /* يضبط أسعار جلسات الخطة في السلسلة الحالية: أقدم جلسة = المبلغ الإجمالي،
+     والباقي صفر. يُستدعى بعد كل تسجيل جلسة أو تعديل خطة أو نقل سن. */
+  async applyPlanTotal(pid, fdi){
+    const r = await this.toothRec(pid, fdi);
+    const c = r.course || 1;
+    const plan = (r.plans || {})[c];
+    if (!this.isTotalPlan(plan)) return 0;
+    const ws = (await DB.by('works', 'pid', pid))
+      .filter(w => Number(w.fdi) === Number(fdi) && (w.course || 1) === c && (w.sessionNos || []).length)
+      .sort((a, b) => ((a.at || 0) - (b.at || 0)) || String(a.id).localeCompare(String(b.id)));
+    let n = 0;
+    for (let i = 0; i < ws.length; i++){
+      const want = i === 0 ? Number(plan.total || 0) : 0;
+      if (Number(ws[i].price || 0) === want) continue;
+      ws[i].price = want; ws[i].upd = Date.now();
+      await DB.put('works', ws[i]);
+      n++;
+    }
+    return n;
+  },
+
+  /*──── تصحيح سنّ اختير بالخطأ ────
+    ينقل ملف السن كاملاً لسلسلة العمل (الخطة، كل جلساتها، دفعاتها، أرشيفها
+    إن كانت مختومة، وحالة السن) من السن from إلى السن to. في الخطة المشتركة
+    (عدة أسنان لجلسة واحدة) يُستبدل from بـ to داخل المجموعة وتُعاد الإشارات.
+    السن الهدف يجب أن يكون بلا ملف جارٍ وغير داخل في خطة مشتركة أخرى.
+    يُعيد { ok, to, main } أو { err } — ولا يكتب شيئاً قبل أن يتحقق من كل شيء. */
+  async swapTooth(pid, wid, from, to){
+    from = Number(from); to = Number(to);
+    const all = await DB.by('works', 'pid', pid);
+    const w = all.find(x => x.id === wid);
+    if (!w) return { err:'noResult' };
+    if (!/^([1-4][1-8]|[5-8][1-5])$/.test(String(to))) return { err:'badFdi' };
+    if (from === to) return { err:'swapSame' };
+    const main = Number(w.fdi);
+    const c = w.course || 1;
+    const group = (w.fdis || []).map(Number);
+    const isGroup = group.length > 1;
+    if (isGroup ? !group.includes(from) : from !== main) return { err:'swapNotThis' };
+    if (isGroup && group.includes(to)) return { err:'swapInGroup' };
+
+    const pays = await DB.by('payments', 'pid', pid);
+    const toRec = await this.toothRec(pid, to);
+    const ct = toRec.course || 1;
+    /* الهدف: لا ملف جارٍ ولا إشارة لخطة مشتركة قائمة */
+    if (await this.linkOf(pid, to)) return { err:'swapLinked' };
+    const busy = all.some(x => Number(x.fdi) === to && (x.course || 1) === ct)
+              || pays.some(x => Number(x.fdi) === to && (x.course || 1) === ct)
+              || !!((toRec.plans || {})[ct]);
+    if (busy) return { err:'swapBusy' };
+
+    const fromRec = await this.toothRec(pid, from);
+    const now = Date.now();
+    /* حالة السن تتبع أحدث عمل باقٍ عليه، وإلا «سليم» */
+    const stAfter = (fdi, skip) => {
+      const rest = all.filter(x => Number(x.fdi) === fdi && !skip.has(x.id)).sort((a, b) => (b.at || 0) - (a.at || 0));
+      return (rest[0] && P(rest[0].proc).st) || 'sound';
+    };
+
+    if (from === main){
+      /* السن الحامل للملف (وحده، أو الرئيسي في خطة مشتركة) — الملف كله ينتقل */
+      const mvW = all.filter(x => Number(x.fdi) === main && (x.course || 1) === c);
+      const mvP = pays.filter(x => Number(x.fdi) === main && (x.course || 1) === c);
+      const sealed = c < (fromRec.course || 1);
+      const plan = (fromRec.plans || {})[c] || null;
+
+      toRec.plans = toRec.plans || {};
+      if (plan) toRec.plans[ct] = { ...plan, ...(isGroup ? { teeth: (plan.teeth || group).map(Number).map(f => f === from ? to : f) } : {}) };
+      if (fromRec.plans) delete fromRec.plans[c];
+      if (sealed){
+        const ai = (fromRec.archive || []).findIndex(a => a.course === c);
+        if (ai >= 0){
+          const a = fromRec.archive.splice(ai, 1)[0];
+          toRec.archive = toRec.archive || [];
+          toRec.archive.push({ ...a, course: ct, plan: toRec.plans[ct] || a.plan || null });
+        }
+        toRec.course = ct + 1;
+        toRec.closedAt = toRec.closedAt || now;
+      }
+      delete toRec.link;
+      const moved = new Set(mvW.map(x => x.id));
+      const latest = mvW.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+      toRec.st = sealed ? ((latest && P(latest.proc).st) || fromRec.st || 'sound') : (fromRec.st || 'sound');
+      toRec.vid = fromRec.vid || latest?.vid || null; toRec.at = now;
+      fromRec.st = stAfter(from, moved); fromRec.at = now;
+
+      for (const x of mvW){
+        x.fdi = to; x.course = ct;
+        if (isGroup && (x.fdis || []).length > 1) x.fdis = x.fdis.map(Number).map(f => f === from ? to : f);
+        x.upd = now; await DB.put('works', x);
+      }
+      for (const x of mvP){ x.fdi = to; x.course = ct; x.upd = now; await DB.put('payments', x); }
+      await DB.put('tooth', fromRec);
+      await DB.put('tooth', toRec);
+      /* بقية أسنان المجموعة تشير الآن إلى السن الجديد */
+      if (isGroup && !sealed) for (const f of group.filter(f => f !== from)){
+        const r = await this.toothRec(pid, f);
+        if (r.link && Number(r.link.to) === from){ r.link = { to, c: ct }; await DB.put('tooth', r); }
+      }
+      if (!sealed) await this.applyPlanTotal(pid, to);
+      return { ok:true, to, main: to };
+    }
+
+    /* سنّ عضو في خطة مشتركة (ليس الحامل): يُستبدل داخل المجموعة فقط */
+    const mRec = await this.toothRec(pid, main);
+    const pl = (mRec.plans || {})[c] || ((mRec.archive || []).find(a => a.course === c) || {}).plan;
+    if (pl && Array.isArray(pl.teeth)) pl.teeth = pl.teeth.map(Number).map(f => f === from ? to : f);
+    const ai = (mRec.archive || []).findIndex(a => a.course === c);
+    if (ai >= 0 && mRec.archive[ai].plan && Array.isArray(mRec.archive[ai].plan.teeth))
+      mRec.archive[ai].plan.teeth = mRec.archive[ai].plan.teeth.map(Number).map(f => f === from ? to : f);
+    await DB.put('tooth', mRec);
+    const grpW = all.filter(x => Number(x.fdi) === main && (x.course || 1) === c && (x.fdis || []).map(Number).includes(from));
+    for (const x of grpW){ x.fdis = x.fdis.map(Number).map(f => f === from ? to : f); x.upd = now; await DB.put('works', x); }
+    const live = c === (mRec.course || 1);
+    if (fromRec.link && Number(fromRec.link.to) === main) delete fromRec.link;
+    if (live) toRec.link = { to: main, c };
+    toRec.st = fromRec.st || 'sound'; toRec.vid = fromRec.vid || null; toRec.at = now;
+    fromRec.st = stAfter(from, new Set()); fromRec.at = now;
+    await DB.put('tooth', fromRec);
+    await DB.put('tooth', toRec);
+    return { ok:true, to, main };
+  },
+
   /* الجلسات المنفّذة فعلياً لهذه السلسلة (من سجلّ الأعمال) */
   async doneSessions(pid, fdi){
     const r = await this.toothRec(pid, fdi);
@@ -7013,7 +7282,7 @@ const Ops = {
     const ds = await this.doneSessions(pid, fdi);
     r.archive.push({
       course:c, plan:(r.plans||{})[c] || null,
-      total:totals.total, paid:totals.paid,
+      total:totals.total, paid:totals.paid, disc:totals.disc || 0,
       sessions:totals.works.length,
       /* يُحفظ ما نُفّذ فعلاً وما كان مخطَّطاً، فيبقى الفرق مقروءاً
          بعد الختم حتى لو أُنهي السن قبل اكتمال جلساته. */
@@ -7060,7 +7329,8 @@ const Ops = {
           works:ws.sort((a,b)=>(b.at||0)-(a.at||0)),
           pays:ps,
           total: ws.reduce((a,x)=>a+Number(x.price||0),0),
-          paid:  ps.reduce((a,x)=>a+Number(x.amt||0),0),
+          paid:  sumOf(ps, payAmt),
+          disc:  sumOf(ps, payDisc),
           last:  Math.max(0, ...ws.map(w=>w.at||0), ...ps.map(x=>x.at||0)),
         });
       }
@@ -7210,13 +7480,14 @@ async function sessionsList(pid, activeVid, opts){
       const rows = Object.entries(groups)
         .sort((a,b) => (vMap[a[0]]?.at || 0) - (vMap[b[0]]?.at || 0))
         .map(([vid, ws]) => visitRow(vid, ws)).join('');
-      const dueC = c.total - c.paid;
+      const dueC = c.total - c.paid - (c.disc || 0);
       return `${courses.length > 1 ? `<div class="tsc-h"><span>${T('tPlanN')} ${c.course}${c.plan ? ' · ' + esc(pName(c.plan.proc)) : ''}</span>
           <span class="pill ${c.complete?'g':'r'}">${c.complete ? '✓ ' + T('completed') : T('inProgress')}</span></div>` : ''}
         ${rows || `<div class="tiny" style="padding:8px 4px">—</div>`}
         ${opts.file ? `<div class="vc-sum">
             <span class="mchip">${T('total')} <b>${N(c.total)}</b></span>
             <span class="mchip g">${T('paid')} <b>${N(c.paid)}</b></span>
+            ${c.disc ? `<span class="mchip">${T('disc')} <b>${N(c.disc)}</b></span>` : ''}
             ${dueC > 0 ? `<span class="mchip r">${T('due')} <b>${N(dueC)}</b></span>` : ''}
           </div>
           ${c.complete || c.sealed
@@ -8042,9 +8313,10 @@ const Sec = {
       .sort((x,y) => String(y.day).localeCompare(String(x.day)));
 
     const total = works.reduce((t,w) => t + Number(w.price||0), 0);
-    const paid  = pays.reduce((t,x) => t + Number(x.amt||0), 0);
-    const due   = total - paid;
-    const pct   = total ? Math.min(100, Math.round(paid/total*100)) : (paid ? 100 : 0);
+    const paid  = sumOf(pays, payAmt);
+    const disc  = sumOf(pays, payDisc);
+    const due   = total - paid - disc;
+    const pct   = total ? Math.min(100, Math.round((paid + disc)/total*100)) : (paid ? 100 : 0);
     const open  = visits.find(v => v.st === 'open');
     const alerts = MH.alerts(p.mh);
 
@@ -8066,11 +8338,16 @@ const Sec = {
     /*──── الزيارات حسب التاريخ ────*/
     const byDate = visits.map(v => {
       const vw = works.filter(w => w.vid === v.id).sort((x,y) => (x.at||0) - (y.at||0));
-      const vp = pays.filter(x => x.vid === v.id).reduce((t,x) => t + Number(x.amt||0), 0);
+      const vpl = pays.filter(x => x.vid === v.id);
+      const vp = sumOf(vpl, payAmt), vd = sumOf(vpl, payDisc);
       const vt = vw.reduce((t,w) => t + Number(w.price||0), 0);
       const vr = rxs.filter(r => r.vid === v.id);
       const D = dt(v.date);
-      return `<div class="vc ${v.st==='open'?'open':''}" onclick="Nav.session('${v.id}')" style="cursor:pointer">
+      /* أسنان جلسة مشتركة واحدة (حُدِّدت معاً بالضغط المطوّل) — لا خطط منفصلة لكل سن */
+      const mT = [...new Set(vw.filter(w => (w.fdis || []).length > 1).flatMap(w => w.fdis.map(Number)))];
+      return `<div class="vc ${v.st==='open'?'open':''} ${mT.length ? 'has-multi' : ''}" onclick="Nav.session('${v.id}')" style="cursor:pointer">
+        ${mT.length ? `<span class="vc-multi" title="${T('multiTeeth')}: ${mT.map(f => Chart.lbl(f)).join(' · ')}"
+          aria-label="${T('multiTeeth')}">+<b>${mT.length}</b></span>` : ''}
         <div class="vc-date"><div class="d">${D.d}</div><div class="m">${esc(D.m)}</div><div class="y">${D.y}</div></div>
         <div class="gr">
           <div class="row" style="gap:7px;flex-wrap:wrap">
@@ -8083,7 +8360,8 @@ const Sec = {
             <div class="vc-row">
               <span class="tbadge" style="background:${P(w.proc).col}">${w.fdi ? Chart.lbl(w.fdi) : '—'}</span>
               <div class="gr"><div style="font-weight:700" class="ell">${esc(pName(w.proc))}</div>
-                ${sesLbl(w) ? `<div class="tiny">${esc(sesLbl(w))}</div>` : ''}</div>
+                ${sesLbl(w) ? `<div class="tiny">${esc(sesLbl(w))}</div>` : ''}
+                ${(w.fdis || []).length > 1 ? `<div class="vc-teeth">${w.fdis.map(f => `<span>${Chart.lbl(f)}</span>`).join('')}</div>` : ''}</div>
               <span class="mono" style="font-weight:800">${N(w.price)}</span>
               ${Perm.editWork() ? `<button class="btn xs gh" title="${LL('تعديل','Edit')}"
                 onclick="event.stopPropagation();Doc.editSession('${pid}',${Number(w.fdi)||0},'${w.id}')">✎</button>` : ''}
@@ -8095,7 +8373,8 @@ const Sec = {
           <div class="vc-sum">
             <span class="mchip">${T('total')} <b>${N(vt)}</b></span>
             <span class="mchip g">${T('paid')} <b>${N(vp)}</b></span>
-            ${vt - vp > 0 ? `<span class="mchip r">${T('due')} <b>${N(vt - vp)}</b></span>` : ''}
+            ${vd ? `<span class="mchip">${T('disc')} <b>${N(vd)}</b></span>` : ''}
+            ${vt - vp - vd > 0 ? `<span class="mchip r">${T('due')} <b>${N(vt - vp - vd)}</b></span>` : ''}
           </div>
         </div>
       </div>`;
@@ -8130,6 +8409,7 @@ const Sec = {
           <div class="pf-m ok"><div class="k">${T('paid')}</div><div class="v">${N(paid)}</div></div>
           <div class="pf-m ${due>0?'due':'ok'}"><div class="k">${T('due')}</div><div class="v">${N(Math.max(0,due))}</div></div>
         </div>
+        ${disc ? `<div class="tiny" style="margin-top:6px;opacity:.85">${T('disc')}: <b class="mono">${N(disc)}</b></div>` : ''}
         <div class="pf-bar"><i style="width:${pct}%"></i></div>
 
         ${alerts.length ? `<div class="pf-alerts">${alerts.map(x => `<span class="pf-al ${x.risk===2?'r':'w'}"
@@ -8353,7 +8633,7 @@ const Sec = {
           <div class="ctr"><div class="tiny">${T('paid')}</div>
             <div class="mono h3" style="color:var(--ok)">${N(tt.paid)}</div></div>
           <div class="ctr"><div class="tiny">${T('stLeft')}</div>
-            <div class="mono h3" style="color:${tt.total > tt.paid ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, tt.total - tt.paid))}</div></div>
+            <div class="mono h3" style="color:${tt.due > 0 ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, tt.due))}</div></div>
         </div>
       </div>
 
@@ -8366,12 +8646,7 @@ const Sec = {
 
       ${pays.length?`<div class="card">
         <div class="lbl">${T('payments')}</div>
-        <div class="col mt">${pays.map(x=>`
-          <div class="it" style="cursor:default">
-            <div class="av g">₪</div>
-            <div class="gr"><div class="h3 mono">${N(x.amt)}</div>
-              <div class="tiny">${T(x.method||'cash')} · ${fmtD(x.at)}</div></div>
-          </div>`).join('')}</div></div>`:''}
+        <div class="col mt">${pays.map(x => payRow(x, { tooth:true })).join('')}</div></div>`:''}
 
       ${await sessionsList(p.id, vid)}
 
@@ -8477,8 +8752,14 @@ const Sec = {
     UI.sheet(`
       <div class="shhead"><div class="gr"><div class="h2">${T('pay')}</div></div>
         <button class="ib" onclick="Nav.back()">✕</button></div>
-      <div class="card"><label class="lb">${T('amount')} <span class="req">*</span></label>
-        <input id="p-a" class="mono" inputmode="numeric" dir="ltr" style="font-size:24px;text-align:center"></div>
+      <div class="card"><label class="lb">${T('amtRecv')}</label>
+        <input id="p-a" class="mono" inputmode="numeric" dir="ltr" style="font-size:24px;text-align:center"
+          oninput="Sec.payPreview()">
+        <label class="lb mt">🏷 ${T('discAmt')}</label>
+        <input id="p-d" class="mono" inputmode="numeric" dir="ltr" placeholder="0" style="text-align:center"
+          oninput="Sec.payPreview()">
+        <div class="tiny" style="margin-top:5px">${T('discHint')}</div>
+        <div id="p-prev" class="pay-prev hide"></div></div>
       ${teeth.length?`<div class="card">
         <label class="lb">${T('payFor')}</label>
         <div class="row wrapv" style="gap:6px" id="p-fdi">
@@ -8501,12 +8782,29 @@ const Sec = {
         <button class="btn gh gr" onclick="Nav.back()">${T('cancel')}</button>
         <button class="btn ok gr" style="flex:2" onclick="Sec.savePay('${pid}','${vid||''}')">${T('save')}</button>
       </div>`);
+    this._payCtx = { pid, dues, all: Math.max(0, (await Ops.patientTotals(pid)).due) };
+    this.payPreview();
     setTimeout(()=>$('#p-a')?.focus(),140);
+  },
+  /* معاينة حيّة: كم يبقى على السن (أو على المراجع) بعد هذه الدفعة والخصم */
+  payPreview(){
+    const box = $('#p-prev'), c = this._payCtx; if (!box || !c) return;
+    const a = numIn($('#p-a')?.value), d = numIn($('#p-d')?.value);
+    const sel = $('#p-fdi .on')?.dataset.v || '';
+    const base = sel && sel !== 'split' ? (c.dues[sel] || 0)
+               : sel === 'split' ? Object.values(c.dues).reduce((x, y) => x + y, 0) : c.all;
+    if (!Number.isFinite(a) || !Number.isFinite(d) || (!a && !d) || !base){ box.classList.add('hide'); return; }
+    const left = base - a - d;
+    box.classList.remove('hide');
+    box.innerHTML = `<span>${T('payAfter')}</span>
+      <b class="mono" style="color:${left > 0 ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, left))}</b>
+      <span class="tiny mono" style="opacity:.75">= ${N(base)} − ${N(a)}${d ? ` − ${N(d)}` : ''}</span>`;
   },
   pm(b){ [...b.parentElement.children].forEach(x=>x.classList.remove('on')); b.classList.add('on'); },
   pickFdi(b){
     [...b.parentElement.children].forEach(x=>{ x.classList.remove('on'); x.classList.add('gh'); });
     b.classList.add('on'); b.classList.remove('gh');
+    this.payPreview();
   },
 
   async savePay(pid, vid){
@@ -8516,39 +8814,135 @@ const Sec = {
     try { return await this._savePay(pid, vid); } finally { this._paying = false; }
   },
   async _savePay(pid, vid){
-    const a = Number($('#p-a').value);
-    if (!a || a<=0){ $('#p-a').classList.add('err'); return; }
+    const aIn = $('#p-a'), dIn = $('#p-d');
+    const a = numIn(aIn.value), d = numIn(dIn?.value);
+    aIn.classList.remove('err'); dIn?.classList.remove('err');
+    if (!Number.isFinite(a) || a < 0){ aIn.classList.add('err'); return; }
+    if (!Number.isFinite(d) || d < 0){ dIn?.classList.add('err'); return; }
+    if (!a && !d){ aIn.classList.add('err'); return toast(T('payNeedOne'), 'e'); }
     const method = $('#p-m .on')?.dataset.v || 'cash';
     const fdiSel = $('#p-fdi .on')?.dataset.v || '';
-    /* توزيع على الأسنان: كل سن يأخذ ما بقي عليه بالترتيب، والزائد دفعة عامة.
-       كل جزء دفعة مستقلة على سنّه وسلسلته — فيبقى حساب كل سن صحيحاً. */
+    const note = $('#p-n').value.trim(), at = Date.now();
+    /* سجلّ الدفعة: الخصم يُحفظ فقط إن وُجد، فتبقى الدفعات القديمة كما هي */
+    const rec = (amt, disc, fdi, course) => ({ id:uid(), pid, vid:vid||null, amt, ...(disc ? { disc } : {}),
+      method, fdi, course, note, at });
+
+    /* توزيع على الأسنان: كل سن يأخذ ما بقي عليه بالترتيب — الخصم أولاً ثم
+       النقد — والنقد الزائد دفعة عامة. كل جزء سجلّ مستقل على سنّه وسلسلته،
+       فيبقى حساب كل سن صحيحاً ومجموع الأجزاء = ما كُتب بالضبط. */
     if (fdiSel === 'split'){
-      const note = $('#p-n').value.trim(), at = Date.now();
       const teeth = [...document.querySelectorAll('#p-fdi [data-v]')]
         .map(b => b.dataset.v).filter(x => x && x !== 'split').map(Number);
-      let left = a, n = 0;
+      const plan = [];
+      let leftA = a, leftD = d;
       for (const f of teeth){
-        if (left <= 0) break;
+        if (leftA <= 0 && leftD <= 0) break;
         const c = await Ops.payCourse(pid, f);
         const due = Math.max(0, (await Ops.courseTotals(pid, f, c)).due);
         if (!due) continue;
-        const part = Math.min(left, due);
-        await DB.put('payments', { id:uid(), pid, vid:vid||null, amt:part, method, fdi:f,
-          course:c, note, at });
-        left -= part; n++;
+        const dp = Math.min(leftD, due);
+        const ap = Math.min(leftA, due - dp);
+        if (!dp && !ap) continue;
+        plan.push({ f, c, ap, dp });
+        leftA -= ap; leftD -= dp;
       }
-      if (left > 0) await DB.put('payments', { id:uid(), pid, vid:vid||null, amt:left, method,
-        fdi:null, course:null, note, at });
-      toast(n ? `${T('paySplitDone')} ${n}` : T('saved'), 's');
+      /* خصم أكبر من كل المتبقي لا يُسجَّل — وإلا صار للمراجع رصيد وهمي */
+      if (leftD > 0){ dIn?.classList.add('err'); return toast(T('discOver'), 'e'); }
+      for (const x of plan) await DB.put('payments', rec(x.ap, x.dp, x.f, x.c));
+      if (leftA > 0) await DB.put('payments', rec(leftA, 0, null, null));
+      toast(plan.length ? `${T('paySplitDone')} ${plan.length}` : T('saved'), 's');
       return this.payDone();
     }
     const fdi = fdiSel ? Number(fdiSel) : null;
-    await DB.put('payments', {
-      id:uid(), pid, vid:vid||null, amt:a, method, fdi,
-      course: fdi ? await Ops.payCourse(pid, fdi) : null,
-      note:$('#p-n').value.trim(), at:Date.now() });
+    const course = fdi ? await Ops.payCourse(pid, fdi) : null;
+    if (d){
+      const due = fdi ? Math.max(0, (await Ops.courseTotals(pid, fdi, course)).due)
+                      : Math.max(0, (await Ops.patientTotals(pid)).due);
+      if (d > due){ dIn?.classList.add('err'); return toast(`${T('discOver')} (${N(due)})`, 'e'); }
+    }
+    await DB.put('payments', rec(a, d, fdi, course));
     toast(T('saved'),'s');
     return this.payDone();
+  },
+
+  /*──── تعديل دفعة محفوظة ────
+    المبلغ المستلم والخصم وطريقة الدفع والملاحظة. يُتحقَّق أن الخصم لا
+    يتجاوز ما على السن (بعد استبعاد هذه الدفعة نفسها)، فلا يصير للمراجع
+    رصيد وهمي. الحذف بتأكيد. «رجوع» يعيد رسم الشاشة السابقة بالأرقام الجديدة. */
+  async editPay(id){
+    const x = await DB.get('payments', id);
+    if (!x) return toast(T('noResult'), 'e');
+    const exclDue = await this._payRoom(x);
+    UI.sheet(`
+      <div class="shhead"><div class="av g">₪</div>
+        <div class="gr"><div class="h2">✎ ${T('editPay')}</div>
+          <div class="tiny">${fmtD(x.at)} ${fmtT(x.at)}${x.fdi ? ` · ${T('tooth')} ${Chart.lbl(x.fdi)}` : ` · ${T('general')}`}</div></div>
+        <button class="ib" onclick="Nav.back()">✕</button></div>
+      <div class="card">
+        <label class="lb">${T('amtRecv')}</label>
+        <input id="ep-a" class="mono" inputmode="numeric" dir="ltr" style="font-size:24px;text-align:center"
+          value="${payAmt(x) || ''}" placeholder="0" oninput="Sec.epPreview()">
+        <label class="lb mt">🏷 ${T('discAmt')}</label>
+        <input id="ep-d" class="mono" inputmode="numeric" dir="ltr" style="text-align:center"
+          value="${payDisc(x) || ''}" placeholder="0" oninput="Sec.epPreview()">
+        <div id="ep-prev" class="pay-prev"></div>
+      </div>
+      <div class="card"><label class="lb">${T('method')}</label>
+        <div class="segs mt" id="ep-m">${['cash','card','transfer'].map(m =>
+          `<button class="${(x.method || 'cash') === m ? 'on' : ''}" data-v="${m}" onclick="Sec.pm(this)">${T(m)}</button>`).join('')}</div>
+        <div class="mt"><label class="lb">${T('notes')}</label><input id="ep-n" value="${esc(x.note || '')}"></div>
+      </div>
+      <div class="row mt2" style="gap:9px">
+        <button class="btn gh gr" onclick="Nav.back()">${T('cancel')}</button>
+        <button class="btn ok gr" style="flex:2" onclick="Sec.savePayEdit('${x.id}')">${T('save')}</button>
+      </div>
+      <button class="btn w gh mt" style="color:var(--bd)" onclick="Sec.delPay('${x.id}')">🗑 ${T('delPay')}</button>`);
+    this._ep = { id, room: exclDue };
+    this.epPreview();
+  },
+  /* ما على السن (أو المراجع) قبل هذه الدفعة: المتبقي الحالي + ما أنقصته هي */
+  async _payRoom(x){
+    const due = x.fdi ? (await Ops.courseTotals(x.pid, x.fdi, x.course || 1)).due
+                      : (await Ops.patientTotals(x.pid)).due;
+    return Math.max(0, due + payCred(x));
+  },
+  epPreview(){
+    const box = $('#ep-prev'), e = this._ep; if (!box || !e) return;
+    const a = numIn($('#ep-a')?.value), d = numIn($('#ep-d')?.value);
+    if (!Number.isFinite(a) || !Number.isFinite(d)){ box.innerHTML = ''; return; }
+    const left = e.room - a - d;
+    box.innerHTML = `<span>${T('payAfter')}</span>
+      <b class="mono" style="color:${left > 0 ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, left))}</b>
+      <span class="tiny mono" style="opacity:.75">= ${N(e.room)} − ${N(a)}${d ? ` − ${N(d)}` : ''}</span>`;
+  },
+  async savePayEdit(id){
+    if (this._epSaving) return;
+    this._epSaving = true;
+    try {
+      const x = await DB.get('payments', id); if (!x) return toast(T('noResult'), 'e');
+      const aIn = $('#ep-a'), dIn = $('#ep-d');
+      const a = numIn(aIn.value), d = numIn(dIn.value);
+      aIn.classList.remove('err'); dIn.classList.remove('err');
+      if (!Number.isFinite(a) || a < 0){ aIn.classList.add('err'); return; }
+      if (!Number.isFinite(d) || d < 0){ dIn.classList.add('err'); return; }
+      if (!a && !d){ aIn.classList.add('err'); return toast(T('payNeedOne'), 'e'); }
+      const room = await this._payRoom(x);
+      if (d > room){ dIn.classList.add('err'); return toast(`${T('discOver')} (${N(room)})`, 'e'); }
+      x.amt = a;
+      if (d) x.disc = d; else delete x.disc;
+      x.method = $('#ep-m .on')?.dataset.v || x.method || 'cash';
+      x.note = ($('#ep-n')?.value || '').trim();
+      x.upd = Date.now();
+      await DB.put('payments', x);
+      toast(T('payEdited'), 's');
+      Nav.back();
+    } finally { this._epSaving = false; }
+  },
+  async delPay(id){
+    if (!ask(T('delPay') + '؟')) return;
+    await DB.del('payments', id);
+    toast(T('payDeleted'), 's');
+    Nav.back();
   },
 
   /* بعد الدفعة: رجوع إلى الشاشة التي فُتحت منها (شاشة الطبيب للطبيب).
@@ -8709,7 +9103,9 @@ const Doc = {
             <div class="gr">
               <div class="h3 ell" style="color:${c}">${esc(r.proc ? pName(r.proc) : T('stNoPlan'))}</div>
               <div class="tiny">${r.nos.length ? sessText(r.nos) : '—'}${r.plan?.sessions ? ` ${T('ofN')} ${r.plan.sessions}` : ''}${
-                r.plan ? ` · ${T('stPerSess')} <span class="mono">${N(r.plan.price || 0)}</span>` : ''}</div>
+                r.plan ? (Ops.isTotalPlan(r.plan)
+                  ? ` · ${T('planTotal')} <span class="mono">${N(r.plan.total || 0)}</span>`
+                  : ` · ${T('stPerSess')} <span class="mono">${N(r.plan.price || 0)}</span>`) : ''}</div>
             </div>
             <div style="text-align:end">
               <div class="mono" style="font-weight:700">${N(r.today)}</div>
@@ -8719,8 +9115,9 @@ const Doc = {
         <div class="g3 mt2">
           <div class="ctr"><div class="tiny">${T('stSessTotal')}</div><div class="mono h3">${N(tt.total)}</div></div>
           <div class="ctr"><div class="tiny">${T('paid')}</div><div class="mono h3" style="color:var(--ok)">${N(tt.paid)}</div></div>
-          <div class="ctr"><div class="tiny">${T('stLeft')}</div><div class="mono h3" style="color:${tt.total > tt.paid ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, tt.total - tt.paid))}</div></div>
-        </div>` : ''}
+          <div class="ctr"><div class="tiny">${T('stLeft')}</div><div class="mono h3" style="color:${tt.due > 0 ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, tt.due))}</div></div>
+        </div>
+        ${tt.disc ? `<div class="tiny mt" style="text-align:center">${T('disc')}: <b class="mono">${N(tt.disc)}</b></div>` : ''}` : ''}
       </div>` : '';
 
     /* أسنان هذه الجلسة تُبرز في المخطط — بما فيها أسنان الخطة المشتركة */
@@ -8997,7 +9394,8 @@ const Doc = {
     const aP = (await DB.by('payments','pid',pid)).filter(x => Number(x.fdi) === Number(fdi));
     const liveA = c => ({
       total: aW.filter(w => (w.course||1) === c).reduce((a,w)=>a+Number(w.price||0),0),
-      paid:  aP.filter(x => (x.course||1) === c).reduce((a,x)=>a+Number(x.amt||0),0) });
+      paid:  sumOf(aP.filter(x => (x.course||1) === c), payAmt),
+      disc:  sumOf(aP.filter(x => (x.course||1) === c), payDisc) });
     arch.forEach((a, i) => { arch[i] = { ...a, ...liveA(a.course) }; });
 
     UI.sheet(head + `
@@ -9062,12 +9460,10 @@ const Doc = {
           <div class="card flat ctr" style="padding:10px 6px"><div class="tiny">${T('due')}</div>
             <div class="mono h3" style="color:${cs.due > 0 ? 'var(--bd)' : 'var(--ok)'}">${N(Math.max(0, cs.due))}</div></div>
         </div>
-        ${cs.pays.length?`<div class="col mt">${cs.pays.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(x=>`
-          <div class="it" style="cursor:default;padding:9px 11px">
-            <div class="av g" style="width:30px;height:30px;font-size:13px">₪</div>
-            <div class="gr"><div class="mono" style="font-weight:700">${N(x.amt)}</div>
-              <div class="tiny">${fmtD(x.at)} · ${T(x.method||'cash')}${x.vid && visNo[x.vid] ? ` · ${T('tVisitN')} ${visNo[x.vid]}` : ''}${x.note ? ' · ' + esc(x.note) : ''}</div></div>
-          </div>`).join('')}</div>`:`<div class="emp mt">${T('tNoToothPays')}</div>`}
+        ${cs.disc ? `<div class="tiny mt" style="text-align:center">🏷 ${T('disc')}: <b class="mono">${N(cs.disc)}</b></div>` : ''}
+        ${cs.pays.length?`<div class="col mt">${cs.pays.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(x => payRow(x, {
+            extra: y => y.vid && visNo[y.vid] ? ` · ${T('tVisitN')} ${visNo[y.vid]}` : '' })).join('')}</div>`
+          :`<div class="emp mt">${T('tNoToothPays')}</div>`}
       </div>
 
       <div class="card">
@@ -9099,7 +9495,7 @@ const Doc = {
             </div>
             <div style="text-align:end">
               <div class="mono" style="font-weight:700;color:var(--ok)">${N(a.paid)}</div>
-              ${Number(a.total||0) > Number(a.paid||0) ? `<div class="mono tiny" style="color:var(--bd);font-weight:700">${T('due')} ${N(a.total - a.paid)}</div>` : ''}
+              ${Number(a.total||0) > Number(a.paid||0) + Number(a.disc||0) ? `<div class="mono tiny" style="color:var(--bd);font-weight:700">${T('due')} ${N(a.total - a.paid - (a.disc||0))}</div>` : ''}
             </div>
           </div>`).join('')}</div>
       </div>`:''}
@@ -9251,12 +9647,7 @@ const Doc = {
             <div class="tiny">${T('paid')}</div>
             <div class="mono h2 mt" style="color:var(--ok)">${N(paid)}</div></div>
         </div>
-        ${pays.length?`<div class="col mt">${pays.map(x=>`
-          <div class="it" style="cursor:default;padding:9px 11px">
-            <div class="av g" style="width:30px;height:30px;font-size:13px">₪</div>
-            <div class="gr"><div class="mono" style="font-weight:700">${N(x.amt)}</div>
-              <div class="tiny">${fmtD(x.at)} · ${T(x.method||'cash')}</div></div>
-          </div>`).join('')}</div>`:''}`)}
+        ${pays.length?`<div class="col mt">${pays.map(x => payRow(x)).join('')}</div>`:''}`)}
 
       ${sec('✍️', T('whatDoctorWrote'),
         visit?.done?`<div class="card flat mt" style="padding:12px;font-weight:600;
@@ -9295,6 +9686,8 @@ const Doc = {
       .filter(x => w.vid && x.vid === w.vid && Number(x.fdi||0) === Number(fdi||0) && (x.course||1) === c)
       .sort((a,b) => (a.at||0) - (b.at||0));
     const col = P(w.proc).col;
+    /* جلسة من خطة بمبلغ إجمالي: مبلغها يتبع الخطة ولا يُكتب يدوياً */
+    const totalLock = Ops.isTotalPlan(plan) && (w.sessionNos || []).length > 0;
 
     this._es = { pid, fdi, wid };
     UI.sheet(`
@@ -9311,6 +9704,8 @@ const Doc = {
       <div class="card">
         <label class="lb">${T('workType')} <span class="req">*</span></label>
         ${PickProc.html('es-p', w.proc, '')}
+        ${Perm.addWork() && fdi ? `<button type="button" class="btn sm sf w mt swap-btn"
+          onclick="Doc.swapGo('${pid}',${Number(fdi)},'${w.id}')">🦷 ${T('swapTooth')} · <span class="mono">${Chart.lblG(fdi, w.fdis)}</span></button>` : ''}
         ${top ? `<label class="lb mt">${T('pickSessions')}</label>
           <div class="row wrapv" id="es-chips" style="gap:6px">
             ${Array.from({length:top},(_,i)=>i+1).map(k => {
@@ -9318,12 +9713,16 @@ const Doc = {
               return `<button type="button" class="btn sm ${on ? 'on' : 'gh'}" data-n="${k}"
                 ${off ? 'disabled style="opacity:.4"' : ''} onclick="Doc.toggleChip(this)">${T('sessionN')} ${k}</button>`;
             }).join('')}</div>` : ''}
-        <div class="g2 mt">
+        ${totalLock ? `<div class="al i mt"><span>₪</span><span>${T('planTotalLocked')}
+            · ${T('planTotal')}: <b class="mono">${N(plan.total)}</b></span></div>
+          <div class="mt"><label class="lb">${T('filterDate')}</label>
+            <input id="es-d" type="date" class="mono" value="${today(w.at)}"></div>`
+        : `<div class="g2 mt">
           <div><label class="lb">${T('sessionAmt')}</label>
             <input id="es-a" class="mono" inputmode="numeric" dir="ltr" value="${esc(w.price || '')}"></div>
           <div><label class="lb">${T('filterDate')}</label>
             <input id="es-d" type="date" class="mono" value="${today(w.at)}"></div>
-        </div>
+        </div>`}
         <div class="mt"><label class="lb">${T('workNote')}</label>
           <input id="es-n" value="${esc(w.note || '')}"></div>
       </div>
@@ -9339,8 +9738,10 @@ const Doc = {
           <div class="it" style="cursor:default;padding:9px 11px">
             <div class="av g" style="width:30px;height:30px;font-size:13px">₪</div>
             <div class="gr"><div class="tiny">${fmtD(x.at)} · ${T(x.method||'cash')}</div></div>
-            <input class="mono es-pay" data-id="${x.id}" inputmode="numeric" dir="ltr"
-              style="width:110px;text-align:center" value="${esc(x.amt)}">
+            <input class="mono es-pay" data-id="${x.id}" inputmode="numeric" dir="ltr" title="${T('amtRecv')}"
+              style="width:110px;text-align:center" value="${esc(payAmt(x))}">
+            <input class="mono es-disc" data-id="${x.id}" inputmode="numeric" dir="ltr" title="${T('disc')}"
+              placeholder="🏷 ${T('disc')}" style="width:92px;text-align:center" value="${payDisc(x) || ''}">
           </div>`).join('')}</div>
       </div>` : ''}
 
@@ -9375,9 +9776,42 @@ const Doc = {
       nos = [...new Set(chips.filter(b => b.classList.contains('on')).map(b => Number(b.dataset.n)))].sort((a,b) => a-b);
       if (!nos.length){ if (!silent) toast(T('pickSessions'), 'e'); return false; }
     }
-    const price = Number(enDigits($('#es-a')?.value)) || 0;
+    const aEl = $('#es-a');
+    const price = aEl ? numIn(aEl.value) : Number(w.price || 0);
+    if (!Number.isFinite(price) || price < 0){ if (!silent){ aEl.classList.add('err'); toast(T('badNum'), 'e'); } return false; }
     const note  = ($('#es-n')?.value || '').trim();
     const dv    = $('#es-d')?.value || '';
+
+    /* الدفعات: تُفحص كلها قبل أي كتابة — رقم غير صالح أو خصم أكبر من
+       المتبقي يوقف الحفظ كله بدل أن يُتجاهَل بصمت أو يُحفظ نصفه */
+    const edits = [], rooms = {};
+    for (const inp of $$('.es-pay')){
+      const x = await DB.get('payments', inp.dataset.id); if (!x) continue;
+      const dInp = $(`.es-disc[data-id="${x.id}"]`);
+      const amt = numIn(inp.value), disc = numIn(dInp?.value);
+      inp.classList.remove('err'); dInp?.classList.remove('err');
+      if (!Number.isFinite(amt) || amt < 0){ if (!silent){ inp.classList.add('err'); toast(T('badNum'), 'e'); } return false; }
+      if (!Number.isFinite(disc) || disc < 0){ if (!silent){ dInp?.classList.add('err'); toast(T('badNum'), 'e'); } return false; }
+      if (amt === payAmt(x) && disc === payDisc(x)) continue;
+      if (!amt && !disc){ if (!silent){ inp.classList.add('err'); toast(T('payNeedOne'), 'e'); } return false; }
+      edits.push({ x, amt, disc, dInp });
+    }
+    /* الخصم لكل سن (وسلسلته) مجتمعاً لا يتجاوز ما عليه قبل هذه الدفعات */
+    for (const e2 of edits){
+      const k = e2.x.fdi ? e2.x.fdi + '|' + (e2.x.course || 1) : 'p';
+      if (!rooms[k]){
+        const due = e2.x.fdi ? (await Ops.courseTotals(e2.x.pid, e2.x.fdi, e2.x.course || 1)).due
+                             : (await Ops.patientTotals(e2.x.pid)).due;
+        rooms[k] = { room: due, disc: 0 };
+      }
+      rooms[k].room += payCred(e2.x);
+      rooms[k].disc += e2.disc;
+      rooms[k].el = e2.dInp;
+    }
+    for (const r of Object.values(rooms)) if (r.disc > Math.max(0, r.room)){
+      if (!silent){ r.el?.classList.add('err'); toast(`${T('discOver')} (${N(Math.max(0, r.room))})`, 'e'); }
+      return false;
+    }
 
     const procChanged = proc !== w.proc;
     w.proc = proc; w.price = price; w.note = note;
@@ -9403,11 +9837,13 @@ const Doc = {
         await SG.learn('donenote', v.done);
       }
     }
-    for (const inp of $$('.es-pay')){
-      const x = await DB.get('payments', inp.dataset.id);
-      const amt = Number(enDigits(inp.value));
-      if (x && Number.isFinite(amt) && amt >= 0 && amt !== Number(x.amt)){ x.amt = amt; await DB.put('payments', x); }
+    for (const e2 of edits){
+      e2.x.amt = e2.amt;
+      if (e2.disc) e2.x.disc = e2.disc; else delete e2.x.disc;
+      e2.x.upd = Date.now();
+      await DB.put('payments', e2.x);
     }
+    if (e.fdi) await Ops.applyPlanTotal(e.pid, e.fdi);
     return true;
   },
 
@@ -9419,6 +9855,55 @@ const Doc = {
       toast(T('saved'), 's');
       Nav.back();
     } finally { this._esSaving = false; }
+  },
+
+  /* «تعديل السن» من نموذج تعديل الجلسة: يُحفظ ما كُتب أولاً ثم يُفتح المخطط */
+  async swapGo(pid, fdi, wid){
+    if (this._es && this._es.wid === wid) await this._esWrite(true);
+    return this.swapTooth(pid, fdi, wid);
+  },
+
+  async swapTooth(pid, fdi, wid){
+    const w = (await DB.by('works', 'pid', pid)).find(x => x.id === wid);
+    if (!w) return toast(T('noResult'), 'e');
+    const p = await DB.get('patients', pid);
+    if (p) S.patient = p;
+    const group = (w.fdis || []).length > 1 ? w.fdis.map(Number) : [Number(w.fdi)];
+    const map = await Ops.toothMap(pid);
+    UI.sheet(`
+      <div class="shhead">
+        <div class="av mono" style="width:50px;height:50px;font-size:15px;background:var(--goldL);color:var(--gold);
+          border:2px solid var(--gold)">${Chart.lblS(w.fdi, w.fdis)}</div>
+        <div class="gr">
+          <div class="h2">⇄ ${T('swapTitle')}</div>
+          <div class="tiny">${esc(p ? nm(p) : '')} · ${esc(pName(w.proc))} · ${fmtD(w.at)}</div>
+        </div>
+        <button class="ib" onclick="Nav.back()">✕</button>
+      </div>
+      <div class="card" id="swap-sheet">
+        <div class="al i" id="swap-step"><span>1</span><span>${T('swapStep1')}</span></div>
+        <div class="mt2">${Chart.svg(map, group)}</div>
+      </div>
+      <button class="btn w gh mt2" onclick="Nav.back()">${T('back')}</button>`);
+    Chart.swap = { pid, wid, group, from:null, picked:false };
+    document.getElementById('swapbar')?.remove();
+  },
+
+  async swapConfirm(to){
+    const sw = Chart.swap; if (!sw || !sw.from) return;
+    if (this._swapping) return;
+    if (!ask(`${T('swapQ')} ${Chart.lbl(to)}؟`)) return;
+    this._swapping = true;
+    try {
+      const r = await Ops.swapTooth(sw.pid, sw.wid, sw.from, to);
+      if (r.err) return toast(T(r.err), 'e');
+      const from = sw.from;
+      Chart.swap = null; document.getElementById('swapbar')?.remove();
+      /* الصفحات المفتوحة في السجل على السن القديم تُوجَّه إلى الجديد */
+      Nav.retarget(sw.pid, from, r.to);
+      toast(`${T('swapDone')} ${Chart.lbl(r.to)}`, 's');
+      Nav.back();
+    } finally { this._swapping = false; }
   },
 
   async editGo(kind){
@@ -9449,10 +9934,11 @@ const Doc = {
           <div><label class="lb">${T('planCount')} <span class="req">*</span></label>
             <input id="pl-n" class="mono" inputmode="numeric" dir="ltr" value="${n}"
               onchange="Doc.rebuildChips()"></div>
-          <div><label class="lb">${T('planPrice')}</label>
+          <div><label class="lb">${T('planTotal')} <span class="req">*</span></label>
             <input id="pl-price" class="mono" inputmode="numeric" dir="ltr"
-              value="${plan?.price||''}"></div>
+              value="${plan ? (Ops.planTotal(plan) || '') : ''}"></div>
         </div>
+        <div class="tiny" style="margin-top:5px">${T('planTotalHint')}</div>
         ${Ops.canRecord() ? `<div class="mt"><label class="lb">${T('planToday')}</label>
           <div class="tiny" style="margin-bottom:7px">${T('pickSessions')}${plan ? ' — ' + T('plNoneToday') : ''}</div>
           <div class="row wrapv" id="pl-chips" style="gap:6px"></div></div>`
@@ -9519,8 +10005,9 @@ const Doc = {
     const dx = PickProc.read('pl-dx');
     if (dx && dx.startsWith('x:')) await SG.learn('proctext', dx.slice(2));
     /* بالحدّ نفسه الذي تُرسم به أزرار الجلسات (٢٠) — وإلا حُفظت خطة بجلسات لا تظهر */
-    const count = Math.max(1, Math.min(20, Math.floor(Number($('#pl-n').value) || 1)));
-    const price = Number($('#pl-price').value) || 0;
+    const count = Math.max(1, Math.min(20, Math.floor(numIn($('#pl-n').value) || 1)));
+    const total = numIn($('#pl-price').value);
+    if (!Number.isFinite(total) || total < 0){ $('#pl-price')?.classList.add('err'); return toast(T('badNum'), 'e'); }
     const note  = ($('#pl-note').value || '').trim();
     /* المنفّذ يُقرأ الآن من السجل (لا من وقت فتح النموذج) — جهاز آخر قد
        سجّل جلسة في هذه الأثناء */
@@ -9534,7 +10021,7 @@ const Doc = {
       .filter(k => k >= 1 && k <= count && !doneNow.has(k));
 
     const oldPlan = await Ops.plan(S.patient.id, fdi);
-    const newPlan = await Ops.savePlan(S.patient.id, fdi, { dx, proc, sessions:count, price, note });
+    const newPlan = await Ops.savePlan(S.patient.id, fdi, { dx, proc, sessions:count, total, pm:'total', price:null, note });
     await SG.learn('plannote', note);
     /* قبل تسجيل جلسات اليوم — فهذه تُنشأ بالقيم الجديدة أصلاً */
     const synced = await Ops.syncPlanWorks(S.patient.id, fdi, oldPlan, newPlan);
@@ -9547,11 +10034,13 @@ const Doc = {
         id:uid(), vid:S.visit.id, pid:S.patient.id, proc, dx, fdi,
         ...(tg.length > 1 ? { fdis:tg } : {}),
         course:c, sessionNos:picked, by:S.role, ...Sec.du(),
-        price: price * picked.length, note, at:Date.now(),
+        price: 0, note, at:Date.now(),
       });
       const st = P(proc).st;
       if (st) for (const t of (tg.length > 1 ? tg : [fdi])) await Ops.setTooth(S.patient.id, t, st, S.visit.id);
     }
+    /* المبلغ الإجمالي على أول جلسة من الخطة، والباقي صفر */
+    await Ops.applyPlanTotal(S.patient.id, fdi);
 
     toast(synced ? `${T('planSaved')} — ${T('plSynced')} ${synced}` : T('planSaved'), 's');
     Nav.stack.pop();
@@ -9603,8 +10092,9 @@ const Doc = {
     if (proc.startsWith('x:')) await SG.learn('proctext', proc.slice(2));
     const dx = PickProc.read('pl-dx');
     if (dx && dx.startsWith('x:')) await SG.learn('proctext', dx.slice(2));
-    const count = Math.max(1, Math.min(20, Math.floor(Number($('#pl-n').value) || 1)));
-    const price = Number($('#pl-price').value) || 0;
+    const count = Math.max(1, Math.min(20, Math.floor(numIn($('#pl-n').value) || 1)));
+    const total = numIn($('#pl-price').value);
+    if (!Number.isFinite(total) || total < 0){ $('#pl-price')?.classList.add('err'); return toast(T('badNum'), 'e'); }
     const note  = ($('#pl-note').value || '').trim();
     const picked = [...new Set([...document.querySelectorAll('#pl-chips .on')].map(b => Number(b.dataset.n)))]
       .filter(k => k >= 1 && k <= count);
@@ -9616,7 +10106,7 @@ const Doc = {
       const old = await Ops.plan(pid, f);
       if (old && old.sessions) await Ops.endCourse(pid, f);   /* خطة مكتملة تُختم قبل الجديدة */
     }
-    const plan = await Ops.savePlan(pid, main, { dx, proc, sessions:count, price, note, teeth });
+    const plan = await Ops.savePlan(pid, main, { dx, proc, sessions:count, total, pm:'total', price:null, note, teeth });
     const mc = (await Ops.toothRec(pid, main)).course || 1;
     for (const f of teeth.slice(1)){
       const r = await Ops.toothRec(pid, f);
@@ -9628,10 +10118,11 @@ const Doc = {
       await DB.put('works', {
         id:uid(), vid:S.visit.id, pid, proc, dx, fdi:main, fdis:teeth,
         course:c, sessionNos:picked, by:S.role, ...Sec.du(),
-        price: price * picked.length, note, at:Date.now(),
+        price: 0, note, at:Date.now(),
       });
       const st = P(proc).st;
       if (st) for (const f of teeth) await Ops.setTooth(pid, f, st, S.visit.id);
+      await Ops.applyPlanTotal(pid, main);
     }
     await SG.learn('plannote', note);
     toast(T('planSaved') + ' — ' + teeth.length + ' ' + (isAr() ? 'أسنان' : 'teeth'), 's');
@@ -9673,8 +10164,11 @@ const Doc = {
           ${left.map((k,i)=>`<button type="button" class="btn sm ${i===0?'on':'gh'}"
             data-n="${k}" onclick="Doc.toggleChip(this)">${T('sessionN')} ${k}</button>`).join('')}
         </div>
-        <div class="mt"><label class="lb">${T('planPrice')}</label>
-          <input id="ds-price" class="mono" inputmode="numeric" dir="ltr" value="${plan.price||''}"></div>
+        ${Ops.isTotalPlan(plan)
+          ? `<div class="al i mt"><span>₪</span><span>${T('planChargeIn')} · ${T('planTotal')}:
+               <b class="mono">${N(plan.total)}</b></span></div>`
+          : `<div class="mt"><label class="lb">${T('planPrice')}</label>
+          <input id="ds-price" class="mono" inputmode="numeric" dir="ltr" value="${plan.price||''}"></div>`}
         <div class="mt"><label class="lb">${T('notes')}</label><input id="ds-note"></div>
         <div class="row mt2" style="gap:9px">
           <button class="btn gh gr" onclick="Nav.back()">${T('cancel')}</button>
@@ -9697,7 +10191,9 @@ const Doc = {
     const picked = [...new Set([...document.querySelectorAll('#ds-chips .on')].map(b=>Number(b.dataset.n)))]
       .filter(k => !doneNow.has(k));
     if (!picked.length) return toast(T('pickSessions'), 'e');
-    const price = Number($('#ds-price').value) || 0;
+    const totalMode = Ops.isTotalPlan(plan);
+    const price = totalMode ? 0 : numIn($('#ds-price')?.value);
+    if (!Number.isFinite(price) || price < 0){ $('#ds-price')?.classList.add('err'); return toast(T('badNum'), 'e'); }
     const note  = ($('#ds-note').value || '').trim();
     const c = await Ops.course(S.patient.id, fdi);
 
@@ -9711,6 +10207,7 @@ const Doc = {
     await SG.learn('worknote', note);
     const st = P(plan.proc).st;
     if (st) for (const t of (tg.length > 1 ? tg : [fdi])) await Ops.setTooth(S.patient.id, t, st, S.visit.id);
+    if (totalMode) await Ops.applyPlanTotal(S.patient.id, fdi);
 
     toast(T('saved'), 's');
     Nav.stack.pop();
@@ -9856,12 +10353,7 @@ const Doc = {
 
       ${f.pays.length?`<div class="card">
         <div class="lbl">${T('payments')}</div>
-        <div class="col mt">${f.pays.sort((a,b)=>(b.at||0)-(a.at||0)).map(x=>`
-          <div class="it" style="cursor:default;padding:9px 11px">
-            <div class="av g" style="width:30px;height:30px;font-size:13px">₪</div>
-            <div class="gr"><div class="mono" style="font-weight:700">${N(x.amt)}</div>
-              <div class="tiny">${fmtD(x.at)} · ${T(x.method||'cash')}</div></div>
-          </div>`).join('')}</div>
+        <div class="col mt">${f.pays.sort((a,b)=>(b.at||0)-(a.at||0)).map(x => payRow(x)).join('')}</div>
       </div>`:''}
 
       <button class="btn w gh mt2" onclick="Nav.back()">${T('back')}</button>`);
@@ -10085,7 +10577,7 @@ const Recall = {
     /* المجاميع المالية */
     const owed = {}, paid = {};
     for (const w of works) if (P_[w.pid]) owed[w.pid] = (owed[w.pid]||0) + Number(w.price||0);
-    for (const y of pays)  if (P_[y.pid]) paid[y.pid] = (paid[y.pid]||0) + Number(y.amt||0);
+    for (const y of pays)  if (P_[y.pid]) paid[y.pid] = (paid[y.pid]||0) + payCred(y);   /* الخصم يُنقص الذمّة */
 
     return { P_, visits, works, teeth, appts, last, owed, paid };
   },
@@ -10401,7 +10893,7 @@ const Money = {
     const pays  = (await DB.allRO('payments')).filter(x => this.inSpan(x.at));
     return { works, pays,
       total: works.reduce((a,x)=>a+Number(x.price||0),0),
-      paid:  pays .reduce((a,x)=>a+Number(x.amt ||0),0) };
+      paid:  sumOf(pays, payAmt), disc: sumOf(pays, payDisc) };
   },
 
   /* خريطة الأسماء تُقرأ مرة واحدة بدل استعلام لكل صف */
@@ -10443,13 +10935,15 @@ const Money = {
     const everything = !s.from && !s.to;
 
     const wIn = wAll.filter(w => this.inSpan(w.at));
-    const collected = pAll.filter(x => this.inSpan(x.at)).reduce((a, x) => a + Number(x.amt || 0), 0);
+    const pIn = pAll.filter(x => this.inSpan(x.at));
+    const collected = sumOf(pIn, payAmt);
+    const discIn    = sumOf(pIn, payDisc);
 
     /* غير الواصل: مراجعو هذه الفترة الذين ما زال عليهم مبلغ — بمتبقّيهم الحقيقي
        (كل أعمالهم مطروحاً منها كل دفعاتهم) ليطابق ما يقوله الملف */
     const bill = new Map(), paid = new Map();
     wAll.forEach(w => bill.set(w.pid, (bill.get(w.pid) || 0) + Number(w.price || 0)));
-    pAll.forEach(x => paid.set(x.pid, (paid.get(x.pid) || 0) + Number(x.amt || 0)));
+    pAll.forEach(x => paid.set(x.pid, (paid.get(x.pid) || 0) + payCred(x)));
     const scope = everything ? [...bill.keys()] : [...new Set(wIn.map(w => w.pid))];
     this._due = scope.map(id => ({ p:pm[id], due:(bill.get(id) || 0) - (paid.get(id) || 0) }))
       .filter(r => r.p && r.due > 0).sort((a, b) => b.due - a.due);
@@ -10469,6 +10963,8 @@ const Money = {
         <div class="tiny" style="font-weight:700">${T('collected')} · ${esc(this.spanLabel())}</div>
         <div class="mono h1" style="color:var(--ok);margin-top:6px">${N(collected)}
           ${cur ? `<span class="tiny" style="color:var(--ink3)">${esc(cur)}</span>` : ''}</div>
+        ${discIn ? `<div class="tiny mt" style="font-weight:700">${T('discTotal')} · <span class="mono" style="color:var(--wr)">${N(discIn)}</span>
+          ${cur ? esc(cur) : ''} <span style="opacity:.75">— ${T('discHint')}</span></div>` : ''}
       </div>
 
       <button id="acc-xl" class="btn w gh mt" onclick="Money.exportXlsx()">⬇ ${LL('تنزيل تقرير Excel','Download Excel report')}</button>
@@ -10513,24 +11009,23 @@ const Money = {
     }
     const rows = [];
     for (const g of groups.values()){
-      let ws, paid;
+      let ws, ps;
       if (g.fdi){
         ws = wAll.filter(w => w.pid === g.pid && Number(w.fdi) === g.fdi && (w.course || 1) === g.course);
-        paid = pays.filter(x => x.pid === g.pid && Number(x.fdi) === g.fdi && (x.course || 1) === g.course)
-                   .reduce((a, x) => a + Number(x.amt || 0), 0);
+        ps = pays.filter(x => x.pid === g.pid && Number(x.fdi) === g.fdi && (x.course || 1) === g.course);
       } else {
         ws = wAll.filter(w => w.pid === g.pid && !w.fdi && w.proc === g.proc);
         const vids = new Set(ws.map(w => w.vid));
-        paid = pays.filter(x => x.pid === g.pid && !x.fdi && vids.has(x.vid))
-                   .reduce((a, x) => a + Number(x.amt || 0), 0);
+        ps = pays.filter(x => x.pid === g.pid && !x.fdi && vids.has(x.vid));
       }
+      const paid = sumOf(ps, payAmt), disc = sumOf(ps, payDisc);
       const nos = new Set(); let loose = 0;
       ws.forEach(w => (w.sessionNos && w.sessionNos.length) ? w.sessionNos.forEach(n => nos.add(Number(n))) : loose++);
       const procs = [...new Set(ws.map(w => pName(w.proc)))].join(' + ');
       const shared = (ws.find(w => (w.fdis || []).length > 1) || {}).fdis;
       rows.push({ name:nm(pm[g.pid]), teeth:g.fdi ? ((shared && shared.length > 1) ? shared : [g.fdi]).join(' + ') : '—', work:procs,
                   sessions:nos.size + loose, total:ws.reduce((a, w) => a + Number(w.price || 0), 0),
-                  paid, last:g.last });
+                  paid, disc, last:g.last });
     }
     return rows.sort((a, b) => b.last - a.last);
   },
@@ -10552,6 +11047,7 @@ const Money = {
         { h:ar ? 'عدد الجلسات' : 'Sessions', w:13, t:'i' },
         { h:(ar ? 'المبلغ الكلي' : 'Total') + cu, w:18, t:'m' },
         { h:(ar ? 'المبلغ المدفوع' : 'Paid') + cu, w:18, t:'m' },
+        { h:(ar ? 'الخصم' : 'Discount') + cu, w:14, t:'m' },
         { h:(ar ? 'المتبقي' : 'Balance') + cu, w:16, t:'m' },
       ];
       const blob = XLSX.build({
@@ -10559,7 +11055,7 @@ const Money = {
         title:(ar ? 'تقرير الأعمال والمدفوعات' : 'Works & payments report') + (clinic ? ' — ' + clinic : ''),
         sub:(ar ? 'الفترة: ' : 'Period: ') + this.spanLabel() + '   ·   ' + (ar ? 'عدد الأعمال: ' : 'Works: ') + rows.length,
         cols,
-        rows:rows.map(r => [0, r.name, r.teeth, r.work, r.sessions, r.total, r.paid, Math.max(0, r.total - r.paid)]),
+        rows:rows.map(r => [0, r.name, r.teeth, r.work, r.sessions, r.total, r.paid, r.disc || 0, Math.max(0, r.total - r.paid - (r.disc || 0))]),
         totalLabel:ar ? 'الإجمالي' : 'Total',
         foot:(ar ? 'أُنشئ في ' : 'Generated ') + new Date().toLocaleString(ar ? 'ar-IQ' : 'en-GB'),
       });
@@ -10838,12 +11334,7 @@ const Money = {
           <div class="lbl">${T('looseP')}</div>
           <span class="mono" style="font-weight:800;color:var(--ok)">${N(L.loosePaid)}</span>
         </div>
-        <div class="col mt">${L.loose.sort((a,b)=>(b.at||0)-(a.at||0)).map(x=>`
-          <div class="it" style="cursor:default;padding:9px 11px">
-            <div class="av g" style="width:32px;height:32px;font-size:13px">₪</div>
-            <div class="gr"><div class="mono" style="font-weight:700">${N(x.amt)}</div>
-              <div class="tiny">${fmtD(x.at)} · ${T(x.method||'cash')}</div></div>
-          </div>`).join('')}</div>
+        <div class="col mt">${L.loose.sort((a,b)=>(b.at||0)-(a.at||0)).map(x => payRow(x)).join('')}</div>
       </div>`:''}
 
       <button class="btn w gh mt2" onclick="Nav.back()">${T('back')}</button>`);
@@ -10871,16 +11362,8 @@ const Money = {
 
       <div class="card">
         <div class="lbl">${T('visitPays')}</div>
-        <div class="col mt">${vp.length ? vp.map(x=>`
-          <div class="it" style="cursor:default">
-            <div class="av g">₪</div>
-            <div class="gr">
-              <div class="mono h3">${N(x.amt)}</div>
-              <div class="tiny">${T(x.method||'cash')} · ${fmtD(x.at)} ${fmtT(x.at)}
-                ${x.fdi?` · ${T('tooth')} ${Chart.lbl(x.fdi)}`:''}</div>
-              ${x.note?`<div class="tiny">${esc(x.note)}</div>`:''}
-            </div>
-          </div>`).join('') : `<div class="emp">${T('noPays')}</div>`}</div>
+        <div class="col mt">${vp.length ? vp.map(x => payRow(x, { time:true, tooth:true })).join('')
+          : `<div class="emp">${T('noPays')}</div>`}</div>
       </div>
 
       ${works.length?`<div class="card">
@@ -11021,7 +11504,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.05.2';
+const APP_VER = '2026.12.08.1';
 const Updater = {
   shown:false, later:0,
   async check(){
@@ -11124,6 +11607,7 @@ const Nav = {
 
   back(){
     try { Chart.multiClear(); } catch(_){}
+    try { Chart.swap = null; document.getElementById('swapbar')?.remove(); } catch(_){}
     this.stack.pop();
     const top = this.stack[this.stack.length-1];
     if (!top){ UI.close(); App.draw(); Sync.dirty = false; return; }
@@ -11134,6 +11618,22 @@ const Nav = {
 
   home(){ this.reset(); S.chartOpen = false; UI.close(); App.draw(); Sync.dirty = false; },
   reset(){ this.stack = []; },
+
+  /* بعد نقل ملف سنّ: صفحات السجل المفتوحة على السن القديم تُفتح على الجديد عند «رجوع» */
+  retarget(pid, from, to){
+    const at = { 'Doc.tooth':0, 'Doc.sessionCard':1, 'Doc.editSession':1, 'Doc.toothCourse':1, 'Doc.swapTooth':1 };
+    for (const x of this.stack){
+      const i = at[x.path];
+      if (i === undefined || Number(x.a[i]) !== Number(from)) continue;
+      if (i === 1 && x.a[0] !== pid) continue;
+      x.a = x.a.slice(); x.a[i] = to;
+      /* سلسلة السن الجديد قد يختلف رقمها — صفحة الملخّص المختوم تُغلق بدل أن تُظهر غيره */
+      if (x.path === 'Doc.toothCourse') x.dead = true;
+      x.k = this.key(x.path, x.a);
+    }
+    this.stack = this.stack.filter(x => !x.dead);
+    if (S.sel === from) S.sel = to;
+  },
 };
 
 /*═══════════════ اختيار نوع العمل ═══════════════
@@ -12995,9 +13495,9 @@ const Appt = {
             <div class="mono h3" style="color:var(--ok)">${N(cs.paid)}
               <span class="tiny" style="color:var(--ink3)">/ ${N(cs.total)}</span></div>
           </div>
-          ${cs.total - cs.paid > 0 ? `<div style="text-align:end">
+          ${cs.due > 0 ? `<div style="text-align:end">
             <div class="tiny">${T('apLeft')}</div>
-            <div class="mono h3" style="color:var(--bd)">${N(cs.total - cs.paid)}</div>
+            <div class="mono h3" style="color:var(--bd)">${N(cs.due)}</div>
           </div>` : ''}
         </div>
       </div>`);
@@ -15287,7 +15787,7 @@ const PAGES = [
   'Sec.file','Sec.visit','Sec.newPt','Sec.showMH','Sec.bookInfo','Sec.barcode','Sec.pay','Sec.addWork',
   'Doc.session','Doc.sessionRx','Doc.sessionArc','Doc.sessionInfo','Doc.tooth',
   'Doc.pickFile','Doc.viewFile','Doc.editPlan','Doc.doSession','Doc.statusPicker',
-  'Doc.toothCourse','Doc.sessionCard','Doc.editSession','Doc.groupPlan',
+  'Doc.toothCourse','Doc.sessionCard','Doc.editSession','Doc.groupPlan','Sec.editPay','Doc.swapTooth',
   /* Doc.openToothFile موزّع لا صفحة: يقرّر أيّ صفحة تُفتح ثم يسلّمها السجل.
      لو سُجّل كصفحة لأعاد رسم صفحة السن عند «رجوع» فلا تُغلق أبداً. */
   'Rx.view','Rx.sheet','Ph.open','Scan.open',
@@ -15603,7 +16103,7 @@ const Debts = {
     const [pts, works, pays] = await Promise.all([DB.allRO('patients'), DB.allRO('works'), DB.allRO('payments')]);
     const bill = new Map(), paid = new Map(), last = new Map();
     works.forEach(w => bill.set(w.pid, (bill.get(w.pid) || 0) + Number(w.price || 0)));
-    pays.forEach(p => { paid.set(p.pid, (paid.get(p.pid) || 0) + Number(p.amt || 0));
+    pays.forEach(p => { paid.set(p.pid, (paid.get(p.pid) || 0) + payCred(p));
                         last.set(p.pid, Math.max(last.get(p.pid) || 0, p.at || 0)); });
     return pts.map(p => ({ p, due: (bill.get(p.id) || 0) - (paid.get(p.id) || 0), last: last.get(p.id) || 0 }))
               .filter(r => r.due > 0).sort((a, b) => b.due - a.due);
