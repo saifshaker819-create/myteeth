@@ -8358,7 +8358,7 @@ const Sec = {
           </div>
           ${vw.length ? `<div class="mt">${vw.map(w => `
             <div class="vc-row">
-              <span class="tbadge" style="background:${P(w.proc).col}">${w.fdi ? Chart.lbl(w.fdi) : '—'}</span>
+              ${(w.fdis || []).length > 1 ? '' : `<span class="tbadge" style="background:${P(w.proc).col}">${w.fdi ? Chart.lbl(w.fdi) : '—'}</span>`}
               <div class="gr"><div style="font-weight:700" class="ell">${esc(pName(w.proc))}</div>
                 ${sesLbl(w) ? `<div class="tiny">${esc(sesLbl(w))}</div>` : ''}
                 ${(w.fdis || []).length > 1 ? `<div class="vc-teeth">${w.fdis.map(f => `<span>${Chart.lbl(f)}</span>`).join('')}</div>` : ''}</div>
@@ -11504,7 +11504,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.08.1';
+const APP_VER = '2026.12.08.2';
 const Updater = {
   shown:false, later:0,
   async check(){
