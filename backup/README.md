@@ -5,4 +5,4 @@
 # نسخة احتياطية ٢ — قبل تعديلات الخصم والدفعات وخطة السعر الإجمالي وتبديل السن (2026-12-08)
 للرجوع: انسخ `backup/index.v2-before-payments.html` فوق `index.html`
 و`backup/sw.v2-before-payments.js` فوق `sw.js`.
-وفي git: الوسم `backup-before-payments` يشير لهذه النسخة.
+وفي git: الالتزام `1e69343` هو هذه النسخة.
