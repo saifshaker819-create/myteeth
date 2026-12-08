@@ -4537,8 +4537,11 @@ const Sync = {
     if (!SYNC_STORES.includes(store)) return;
     if (store === 'settings' && rid === 'clinics') return;  /* دليل محلي */
     try {
+      /* q: بصمة هذا القيد بعينه — الرفع لا يمحو إلا القيد الذي رفعه،
+         لا قيداً أحدث كُتب للسجل نفسه أثناء الرفع */
       await DB.put('outbox', { id: store + '|' + rid, store, rid,
-                               at: this.now(), deleted: !!deleted, own: own || null, pid: pid || null });
+                               at: this.now(), deleted: !!deleted, own: own || null, pid: pid || null,
+                               q: Math.random().toString(36).slice(2) + Date.now().toString(36) });
       this.pending++;
       this.paint();
       this.kick();
@@ -4583,6 +4586,30 @@ const Sync = {
   },
 
   /*──── الرفع ────*/
+  /* يُعدِّل حقول الملكية على أحدث نسخة من السجل لا على نسخة قُرئت قبلها:
+     حفظٌ وقع أثناء الرفع (مبلغ خطة مثلاً) كان يُمحى بإعادة كتابة النسخة
+     القديمة فوقه. يُعيد النسخة المحدَّثة. */
+  async stamp(store, rid, fn){
+    const cur = await DB.get(store, rid);
+    if (!cur) return null;
+    fn(cur);
+    await DB.put(store, cur, { quiet:true });
+    return cur;
+  },
+
+  /* بعد الرفع: يُمحى القيد الذي رُفع وحده. إن كُتب السجل مرة أخرى
+     أثناء الرفع فقيده الجديد يبقى ويُرفع في الدورة التالية — وإلا
+     بقيت على السيرفر النسخة القديمة (المبلغ القديم) بلا رجعة. */
+  async done(x){
+    const cur = await DB.get('outbox', x.id);
+    if (!cur) return;
+    if (cur.q !== x.q || Number(cur.at || 0) !== Number(x.at || 0) || !!cur.deleted !== !!x.deleted){
+      this.again = true;
+      return;
+    }
+    await DB.del('outbox', x.id);
+  },
+
   async push(){
     const box = await DB.all('outbox');
     if (!box.length) return 0;
@@ -4603,7 +4630,7 @@ const Sync = {
       for (const it of batch) b.set(it.ref, it.data);
       try {
         await this._commit(b.commit());
-        for (const it of batch) await DB.del('outbox', it.x.id);
+        for (const it of batch) await this.done(it.x);
         sent += batch.length;
         await this.mirror(batch);
       } catch(e){
@@ -4620,13 +4647,16 @@ const Sync = {
         for (const it of batch){
           try {
             await this._commit(F.setDoc(it.ref, it.data));
-            await DB.del('outbox', it.x.id); sent++;
+            await this.done(it.x); sent++;
             await this.mirror([it]);
           } catch(e2){
             const e3 = FBC.err(e2);
             if (e3.net) throw e3;
             const t = (it.x.tries || 0) + 1;
-            await DB.put('outbox', { ...it.x, tries:t, stuck: t >= 5 }, { quiet:true });
+            /* قيد أحدث كُتب أثناء المحاولة يبقى كما هو — يُرفع في الدورة التالية */
+            const cur = await DB.get('outbox', it.x.id);
+            if (!cur || cur.q === it.x.q)
+              await DB.put('outbox', { ...it.x, tries:t, stuck: t >= 5 }, { quiet:true });
           }
         }
       }
@@ -4634,7 +4664,7 @@ const Sync = {
     };
 
     for (const x of items){
-      const doc = x.deleted ? null : await DB.get(x.store, x.rid);
+      let doc = x.deleted ? null : await DB.get(x.store, x.rid);
       if (!doc && !x.deleted){ await DB.del('outbox', x.id); continue; }
       /* حذف سجل قديم لم يكن على هذا السيرفر قط: لا شاهدة له */
       if (!doc && Own.STORES.includes(x.store) && Own.valid(x.own) === false){ await DB.del('outbox', x.id); continue; }
@@ -4642,14 +4672,13 @@ const Sync = {
       if (x.store === 'files' && doc && doc.data && !doc.path && doc.blobType) continue;
       /* سجل منسوب لمعرّف ليس طبيباً في العيادة: يُنسب لطبيب صالح قبل الرفع */
       if (doc && Own.STORES.includes(x.store) && Own.valid(doc._k || doc._own) === false){
-        delete doc._k; delete doc._own;
-        const k2 = await Own.of(x.store, doc);
-        if (k2) doc._own = k2;
-        await DB.put(x.store, doc, { quiet:true });
+        const bare = { ...doc }; delete bare._k; delete bare._own;
+        const k2 = await Own.of(x.store, bare);
+        doc = await this.stamp(x.store, x.rid, d => { delete d._k; delete d._own; if (k2) d._own = k2; }) || doc;
       }
       const K = this.recK(x.store, doc, doc ? null : x.own);
       /* المسار يُثبَّت في السجل نفسه: لا يتنقّل بين مجموعتين أبداً */
-      if (doc && !doc._k){ doc._k = K; await DB.put(x.store, doc, { quiet:true }); }
+      if (doc && !doc._k) doc = await this.stamp(x.store, x.rid, d => { if (!d._k) d._k = K; }) || doc;
       const ua = Math.max(Number(x.at || 0), Number(doc?._up || 0));
       let j = '{}';
       if (doc){ try { j = JSON.stringify(doc); } catch(_){ await DB.del('outbox', x.id); continue; } }
@@ -11504,7 +11533,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.08.2';
+const APP_VER = '2026.12.08.3';
 const Updater = {
   shown:false, later:0,
   async check(){
