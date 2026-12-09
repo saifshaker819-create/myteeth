@@ -6257,7 +6257,9 @@ const Login = {
           Cloud.me = { role:r.me.role, clinic_id:r.me.clinic_id,
                        clinic_name:r.me.clinic_name };
           toast(T('offlineIn'), 'w');
-          return App.start();
+          await App.start();
+          /* حين يعود الاتصال: دخول صامت إلى السيرفر ومزامنة ما سُجّل */
+          return Reconnect.arm(email, pass);
         }
         if (r.why === 'noOffline')   return show(T('noOffline'));
         if (r.why === 'offlineOld')  return show(T('offlineOld'));
@@ -11533,7 +11535,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.08.3';
+const APP_VER = '2026.12.09.1';
 const Updater = {
   shown:false, later:0,
   async check(){
@@ -15356,12 +15358,79 @@ const Guard = {
 
 };
 
+/*═══════════════ العودة إلى السيرفر بعد دخول بلا إنترنت ═══════════════
+  الدخول بلا إنترنت يفتح البرنامج على بيانات الجهاز، لكن بلا جلسة على
+  السيرفر — فلا يُرفع شيء ولا يُستقبل شيء. حين يعود الاتصال يُفتح الحساب
+  على السيرفر بصمت بالبريد والرمز نفسيهما، فتبدأ المزامنة وحدها ويُرفع
+  كل ما سُجّل أثناء الانقطاع. الرمز في الذاكرة فقط لهذه الجلسة، لا يُحفظ. */
+const Reconnect = {
+  _c:null, _busy:false, _t:null,
+  arm(email, pass){
+    this._c = { email, pass };
+    if (!this._t){
+      window.addEventListener('online', () => this.try());
+      this._t = setInterval(() => this.try(), 20000);
+    }
+    setTimeout(() => this.try(), 1500);
+  },
+  stop(){ this._c = null; },
+  async try(){
+    const c = this._c;
+    if (!c || this._busy || !navigator.onLine) return;
+    if (!S.user || !S.user.offline || S.user.id !== c.email){ this._c = null; return; }
+    this._busy = true;
+    try {
+      let me;
+      try { me = await Cloud.signIn(c.email, c.pass); }
+      catch(e){
+        const m = String(e?.message || e);
+        /* الشبكة ما زالت متعثّرة: يُعاد لاحقاً بلا إزعاج */
+        if (e?.net || /network|cloudFail|Failed to fetch|NetworkError/i.test(m)) return;
+        /* الرمز تغيّر أو الحساب أُوقف: لا يُعاد — البيانات تبقى على الجهاز */
+        this._c = null;
+        toast(isAr() ? 'عاد الاتصال لكن تعذّر الدخول إلى الحساب — اخرج وادخل من جديد لتُرفع التغييرات المحفوظة على الجهاز'
+                     : 'Back online but sign-in failed — sign out and in again to upload the changes saved on this device', 'w');
+        return;
+      }
+      /* خرج المستخدم أثناء المحاولة */
+      if (!S.user || !S.user.offline || this._c !== c){ if (!S.user) await Cloud.signOut().catch(() => {}); return; }
+      if (!me || me.role === 'none' || me.role === 'patient' || me.role !== S.role
+          || (S.user.clinic_id && me.clinic_id !== S.user.clinic_id)){
+        this._c = null;
+        await Cloud.signOut().catch(() => {});
+        if (me?.suspended) return Scope.suspended();
+        toast(isAr() ? 'عاد الاتصال لكن الحساب تغيّر على السيرفر — اخرج وادخل من جديد'
+                     : 'Back online but the account changed on the server — sign out and in again', 'w');
+        return;
+      }
+      this._c = null;
+      Guard.ok();
+      await Guard.remember(c.email, c.pass, me);
+      S.user.offline = false;
+      S.user.uid = me.uid || null;
+      S.user.name = me.full_name || me.n1 || S.user.name;
+      if (me.clinic_name) S.clinicName = me.clinic_name;
+      Brand.save(me);
+      Sub.save(me);
+      await Scope.check(me);
+      await Sync.count();
+      Sync.run(); Live.connect();
+      Staff.load().catch(() => {});
+      try { Push.start(); } catch(_){}
+      Sync.paint();
+      toast(isAr() ? 'عاد الاتصال — تجري مزامنة ما سُجّل بلا إنترنت' : 'Back online — syncing what was saved offline', 's');
+    } catch(_){
+    } finally { this._busy = false; }
+  },
+};
+
 const Auth = { out(){ S.role=null; S.user=null; S.patient=null; S.visit=null;
   S.chartOpen=false; S.clinicName=null; Nav.reset(); UI.close(); Skin.apply();
   /* الخروج المحلي ينهي جلسة السيرفر أيضاً، فلا تبقى تذكرة صالحة
      على جهاز تركه صاحبه. */
   Live.stop();
   Sub.stop();
+  Reconnect.stop();
   if (Cloud.session) Cloud.signOut();
   $('#app').classList.add('hide'); $('#login').classList.remove('hide');
   $('#lg-cloud').classList.remove('hide'); Login.drawCloud(); } };
