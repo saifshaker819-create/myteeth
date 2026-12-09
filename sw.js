@@ -29,8 +29,10 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
+  /* يُحذف كل مخزن غير مخزنَي البرنامج: نسخ قديمة منه، وبقايا أي برنامج
+     آخر كان على نفس العنوان سابقاً (مثل نظام الإجازات) */
   for (const k of await caches.keys())
-    if (k.startsWith('db-') && k !== SHELL && k !== FONTS) await caches.delete(k);
+    if (k !== SHELL && k !== FONTS) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -45,7 +47,8 @@ function netFirst(e, req, key){
     return r;
   });
   e.waitUntil(net.catch(() => {}));
-  const saved = () => caches.match(key, { ignoreSearch:true });
+  /* من مخزن البرنامج وحده — caches.match تبحث في كل المخازن فتُرجع صفحة غريبة */
+  const saved = () => caches.open(SHELL).then(c => c.match(key, { ignoreSearch:true }));
   return new Promise(res => {
     let done = false;
     const give = r => { if (!done && r){ done = true; res(r); } };
