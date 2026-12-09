@@ -230,3 +230,95 @@ exports.pushInit = fn.https.onRequest(async (req, res) => {
   const k = await vapid();
   res.set('Cache-Control', 'no-store').json({ ok: true, publicKey: k.publicKey });
 });
+
+/* ═══════════════════════════════════════════════════════════════
+   هوية العيادة عند التثبيت — منيفست وأيقونات حقيقية من السيرفر
+
+   كروم على أندرويد لا يبني تطبيقاً مثبّتاً حقيقياً (WebAPK) إلا من
+   منيفست له رابط https يستطيع سيرفر Google جلبه، وأيقوناته روابط
+   صور حقيقية. المنيفست المولَّد داخل المتصفح (blob) وأيقوناته المضمّنة
+   لا يُقبلان، فيضع كروم اختصاراً عليه شارة كروم بدل التطبيق.
+   هذه الدالة تقدّم الاثنين لكل عيادة من اسمها وشعارها في Firestore.
+
+   ‎/brand?c=<cid>&u=<رابط مجلّد البرنامج>        ← المنيفست
+   ‎/brand?c=<cid>&f=i&s=192|512&k=any|mask&v=…   ← الأيقونة PNG
+
+   id ثابت = رابط مجلّد البرنامج، مثل المنيفست الثابت تماماً: فتغيير
+   الاسم أو الشعار يحدّث التطبيق المثبّت نفسه، لا يُعدّ تطبيقاً آخر.
+   ═══════════════════════════════════════════════════════════ */
+const sharp = require('sharp');
+const crypto = require('crypto');
+
+function appDir(u) {
+  try {
+    const x = new URL(String(u || ''));
+    const local = x.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(x.hostname);
+    if (x.protocol !== 'https:' && !local) return null;
+    return x.origin + x.pathname.replace(/[^/]*$/, '');
+  } catch (_) { return null; }
+}
+
+function logoBuf(logo) {
+  const m = /^data:image\/[a-z0-9.+-]+;base64,(.+)$/i.exec(String(logo || ''));
+  return m ? Buffer.from(m[1], 'base64') : null;
+}
+
+exports.brand = fn.https.onRequest(async (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  if (req.method === 'OPTIONS') return res.status(204).send('');
+  try {
+    const cid = String(req.query.c || '');
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(cid)) return res.status(400).send('bad clinic');
+    const snap = await db.collection('clinics').doc(cid).get();
+    if (!snap.exists) return res.status(404).send('not found');
+    const c = snap.data() || {};
+    const logo = logoBuf(c.logo);
+    const name = String(c.app_name || c.name || 'DentBreez').slice(0, 60);
+
+    /* الأيقونة: الشعار على خلفية بيضاء — كما يرسمه البرنامج نفسه.
+       maskable: الشعار داخل منطقة الأمان (٨٠٪) فلا يقصّه شكل الأيقونة. */
+    if (req.query.f === 'i') {
+      if (!logo) return res.status(404).send('no logo');
+      const s = req.query.s === '512' ? 512 : 192;
+      const pad = Math.round(s * (req.query.k === 'mask' ? 0.2 : 0.08));
+      const box = s - pad * 2;
+      const inner = await sharp(logo).resize(box, box,
+        { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })
+        .flatten({ background: '#FFFFFF' }).png().toBuffer();
+      const png = await sharp({ create: { width: s, height: s, channels: 3, background: '#FFFFFF' } })
+        .composite([{ input: inner, left: pad, top: pad }]).png().toBuffer();
+      return res.set('Content-Type', 'image/png')
+        .set('Cache-Control', 'public, max-age=86400').send(png);
+    }
+
+    const dir = appDir(req.query.u);
+    if (!dir) return res.status(400).send('bad app url');
+    const self = `https://us-central1-${process.env.GCLOUD_PROJECT}.cloudfunctions.net/brand`;
+    const v = crypto.createHash('sha1').update(String(c.logo || '')).digest('hex').slice(0, 10);
+    const ic = (s, k) => `${self}?c=${cid}&f=i&s=${s}&k=${k}&v=${v}`;
+    const icons = logo ? [
+      { src: ic(192, 'any'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: ic(512, 'any'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: ic(192, 'mask'), sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: ic(512, 'mask'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ] : [
+      { src: dir + 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: dir + 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: dir + 'icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: dir + 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ];
+    return res.set('Content-Type', 'application/manifest+json; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=300')
+      .send(JSON.stringify({
+        id: dir, name, short_name: name,
+        description: 'DentBreez — نظام إدارة عيادات الأسنان',
+        start_url: dir, scope: dir,
+        display: 'standalone', display_override: ['standalone', 'minimal-ui'],
+        orientation: 'any', background_color: '#0C1A1E', theme_color: '#00796B',
+        dir: 'rtl', lang: 'ar', icons,
+      }));
+  } catch (e) {
+    console.error('brand', e);
+    return res.status(500).send('error');
+  }
+});
