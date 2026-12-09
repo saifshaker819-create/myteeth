@@ -8,7 +8,7 @@
      الاتصال مسموح لسيرفر العيادة وحده (Firebase على googleapis.com) — أي وجهة
      أخرى مرفوضة، فلا تستطيع شيفرة مدسوسة تسريب بيانات المراجعين.
      والصور كذلك: من جهازك أو من تخزين عيادتك، لا من أي نطاق آخر. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://res.cloudinary.com; media-src 'self' blob: mediastream:; manifest-src 'self' blob:; worker-src 'self'; connect-src 'self' https://*.googleapis.com https://firebasestorage.googleapis.com https://api.cloudinary.com; object-src 'none'; frame-src 'none'; child-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://us-central1-asnany-4311e.cloudfunctions.net https://firebasestorage.googleapis.com https://res.cloudinary.com; media-src 'self' blob: mediastream:; manifest-src 'self' blob: https://us-central1-asnany-4311e.cloudfunctions.net; worker-src 'self'; connect-src 'self' https://us-central1-asnany-4311e.cloudfunctions.net https://*.googleapis.com https://firebasestorage.googleapis.com https://api.cloudinary.com; object-src 'none'; frame-src 'none'; child-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>DentBreez</title>
 <meta name="application-name" content="DentBreez">
@@ -5426,7 +5426,7 @@ const Brand = {
 
   save(me){
     const b = { name: me.app_name || me.clinic_name || '', clinic: me.clinic_name || '',
-                logo: me.logo || '', code: me.code || '' };
+                logo: me.logo || '', code: me.code || '', cid: me.clinic_id || '' };
     try { localStorage.setItem(this.KEY, JSON.stringify(b)); } catch(_){}
     this.apply(b);
   },
@@ -11535,7 +11535,7 @@ ${xf(7, 0, 0, 0)}
   رقم الإصدار هنا وفي version.json. حين يرفع المطوّر نسخة جديدة يغيّر الرقمين،
   فيجد كل جهاز مفتوح أن الرقم المنشور يختلف عن رقمه، ويُظهر شريط «تحديث».
   الفحص عند الفتح، وكل ٥ دقائق، وعند العودة للتطبيق. */
-const APP_VER = '2026.12.09.1';
+const APP_VER = '2026.12.09.2';
 const Updater = {
   shown:false, later:0,
   async check(){
@@ -15707,23 +15707,59 @@ const Install = {
      تطبيقاً مثبّتاً حقيقياً ويحدّث أيقونته لاحقاً. المنيفست المولَّد كـ blob
      لا يستطيع كروم بناء تطبيق منه، فيضع اختصاراً بشارة كروم لا يتحدّث أبداً —
      ولذلك بقيت الأيقونة القديمة على الشاشة الرئيسية بعد تغييرها.
-     يُستعمل الـ blob فقط حين ضبطت العيادة شعارها الخاص. */
+     هوية العيادة (اسمها وشعارها) تأتي بمنيفست حقيقي من السيرفر (الدالة brand)،
+     فيُبنى منه تطبيق حقيقي باسم العيادة وشعارها بلا شارة كروم.
+     id ثابت في كل المنيفستات = رابط مجلّد البرنامج: تغيير الهوية يحدّث
+     التطبيق المثبّت نفسه، ولا يطلب أندرويد حذف «النسخة القديمة».
+     إن تعذّر السيرفر: أندرويد يأخذ المنيفست الثابت (تطبيق حقيقي باسم
+     DentBreez)، والحاسبة تأخذ الـ blob باسم العيادة. */
   STATIC:{ manifest:'manifest.webmanifest', icon:'icons/icon-192.png', apple:'icons/apple-touch-icon.png' },
+  FN:'https://us-central1-asnany-4311e.cloudfunctions.net/brand',
+  _ok:{},
+  /* منيفست العيادة من السيرفر — يُجرَّب مرة، فإن ردّ صحيحاً يُستعمل رابطه */
+  async remote(cid, dir){
+    const url = `${this.FN}?c=${encodeURIComponent(cid)}&u=${encodeURIComponent(dir)}`;
+    if (this._ok[url] !== undefined) return this._ok[url];
+    if (!navigator.onLine) return null;
+    try {
+      const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 6000);
+      const r = await fetch(url, { cache:'no-store', signal:ac.signal });
+      clearTimeout(t);
+      const j = r.ok ? await r.json() : null;
+      this._ok[url] = (j && Array.isArray(j.icons) && j.icons.length) ? url : null;
+    } catch(_){ return null; }       /* شبكة متعثّرة: يُعاد في المرة القادمة */
+    return this._ok[url];
+  },
   async manifest(){
+    const set = (sel, rel, href) => {
+      let l = document.querySelector(sel);
+      if (!l){ l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
+      if (l.getAttribute('href') !== href) l.setAttribute('href', href);
+    };
     if (!APP.logo){
-      const set = (sel, rel, href) => {
-        let l = document.querySelector(sel);
-        if (!l){ l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); }
-        if (l.getAttribute('href') !== href) l.setAttribute('href', href);
-      };
       set('link[rel=manifest]', 'manifest', this.STATIC.manifest);
       set('link[rel="apple-touch-icon"]', 'apple-touch-icon', this.STATIC.apple);
       set('link[rel=icon][sizes="192x192"]', 'icon', this.STATIC.icon);
       return;
     }
+    const page0 = location.href.split(/[?#]/)[0];
+    const dir0  = page0.slice(0, page0.lastIndexOf('/') + 1);
+    const cid = (() => { try { return Brand.get().cid || Cloud.me?.clinic_id || ''; } catch(_){ return ''; } })();
     const [i192, i512, m512, a180] = await Promise.all([
       ICON.png(192,false), ICON.png(512,false), ICON.png(512,true), ICON.png(180,'full'),
     ]);
+    /* أيقونة التبويب وآيفون من الشعار مباشرة — في كل الحالات */
+    let ap = document.querySelector('link[rel="apple-touch-icon"]');
+    if (!ap){ ap = document.createElement('link'); ap.rel = 'apple-touch-icon'; document.head.appendChild(ap); }
+    ap.href = a180;
+    let ic0 = document.querySelector('link[rel=icon]');
+    if (!ic0){ ic0 = document.createElement('link'); ic0.rel = 'icon'; document.head.appendChild(ic0); }
+    ic0.type = 'image/png'; ic0.href = i192;
+
+    const rm = cid ? await this.remote(cid, dir0) : null;
+    if (!APP.logo) return;                      /* أُزيل الشعار أثناء الانتظار */
+    if (rm){ set('link[rel=manifest]', 'manifest', rm); return; }
+    if (/Android/i.test(navigator.userAgent)){ set('link[rel=manifest]', 'manifest', this.STATIC.manifest); return; }
     /* المنيفست يُبنى كـ blob، والعناوين النسبية داخله تُحلّ نسبةً
        إلى عنوان الـ blob لا إلى عنوان الصفحة. فـ scope:'./' كان
        يخرج نطاقاً لا يغطّي الصفحة، فيرفض المتصفح فتحها مستقلة
@@ -15731,11 +15767,11 @@ const Install = {
     const page = location.href.split(/[?#]/)[0];
     const dir  = page.slice(0, page.lastIndexOf('/') + 1);
     const man = {
-      id: page,
+      id: dir,                 /* ثابت = المنيفست الثابت: التطبيق نفسه لا تطبيق آخر */
       name: APP.title || APP.name,
       short_name: APP.title || APP.name,
       description: 'DentBreez — نظام إدارة عيادات الأسنان',
-      start_url: page,
+      start_url: dir,
       scope: dir,
       display: 'standalone',
       display_override: ['standalone','minimal-ui'],
@@ -15753,15 +15789,6 @@ const Install = {
     let link = document.querySelector('link[rel=manifest]');
     if (!link){ link = document.createElement('link'); link.rel = 'manifest'; document.head.appendChild(link); }
     link.href = url;
-
-    /* آيفون لا يقرأ manifest — يحتاج أيقونة خاصة */
-    let ap = document.querySelector('link[rel="apple-touch-icon"]');
-    if (!ap){ ap = document.createElement('link'); ap.rel = 'apple-touch-icon'; document.head.appendChild(ap); }
-    ap.href = a180;
-
-    let ic = document.querySelector('link[rel=icon]');
-    if (!ic){ ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); }
-    ic.type = 'image/png'; ic.href = i192;
   },
 
   standalone(){
